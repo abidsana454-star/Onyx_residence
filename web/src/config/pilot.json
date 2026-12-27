@@ -1,0 +1,156 @@
+{
+  "$comment": "Pilot project settings (roadmap M1). Written by `node tools/pilot/pilot.mjs import <folder>` — can also be edited by hand. Empty values = the Onyx Renders defaults.",
+  "importedAt": "",
+  "project": {
+    "name": "Onyx Residences",
+    "city": "Lahore",
+    "description": "",
+    "showPrices": true
+  },
+  "brand": {
+    "clientName": "",
+    "logo": "",
+    "accent": "",
+    "languages": [
+      "en"
+    ]
+  },
+  "tower": {
+    "code": "T",
+    "name": "Onyx Tower",
+    "floors": 33,
+    "renders": "/renders/tower"
+  },
+  "rise": {
+    "$comment": "Start page scroll story: sketch → the render builds floor by floor → camera moves in → night. photo/sketch/night = same size + same framing (sketch: tools/story/make_story.py; night: a real night render from Onyx Renders, or tools/story/night_from_glass.py). width/height = picture size. ground/roof = where the building's base and roof are in the picture (0 = top, 1 = bottom). Phones use the *Small files.",
+    "photo": "/renders/hero/hero.webp",
+    "photoSmall": "/renders/hero/hero-876.webp",
+    "sketch": "/renders/story/sketch.webp",
+    "sketchSmall": "/renders/story/sketch-960.webp",
+    "night": "/renders/story/night.webp",
+    "nightSmall": "/renders/story/night-960.webp",
+    "width": 1314,
+    "height": 1878,
+    "floors": 7,
+    "ground": 0.735,
+    "roof": 0.128,
+    "focusX": 0.56,
+    "stops": [
+      {
+        "level": 0,
+        "title": "Arrival",
+        "text": "A glass lobby opening onto water gardens and shaded paths.",
+        "image": ""
+      },
+      {
+        "level": 2,
+        "title": "Residences",
+        "text": "Curved terraces wrap every floor — gardens in the sky, glass all round.",
+        "image": ""
+      },
+      {
+        "level": 7,
+        "title": "The crown",
+        "text": "The top level under the shell — the whole city below you.",
+        "image": ""
+      }
+    ]
+  },
+  "films": {
+    "$comment": "Start page film slot. Add Onyx Renders' MP4s (web/public/films/…). Empty list = the section is hidden. src = 1080p H.264 MP4, mobileSrc = optional 720p vertical, poster = first frame jpg/webp.",
+    "items": [
+      {
+        "title": "From drawing to home",
+        "src": "/films/build.mp4",
+        "mobileSrc": "/films/build-phone.mp4",
+        "poster": "/films/build.jpg",
+        "caption": "The sketch, the building rising, then a walk inside."
+      },
+      {
+        "title": "The Villa",
+        "src": "/films/villa.mp4",
+        "mobileSrc": "/films/villa-phone.mp4",
+        "poster": "/films/villa.jpg",
+        "caption": "A walk-through made from Onyx Renders' stills — foyer, living, pool and games room."
+      }
+    ]
+  },
+  "tour": {
+    "$comment": "Start page 'walk through the home' (scroll): one full-screen render per stop. Images: 1920×1080 renders (+960 px phone copies). Empty list = section hidden.",
+    "eyebrow": "Inside the villa",
+    "stops": [
+      {
+        "image": "/renders/villa/arrival.webp",
+        "imageSmall": "/renders/villa/arrival-960.webp",
+        "label": "Arrival",
+        "number": "00",
+        "title": "Your private address.",
+        "text": "A columned entrance and a lawn walk to the door."
+      },
+      {
+        "image": "/renders/villa/foyer.webp",
+        "imageSmall": "/renders/villa/foyer-960.webp",
+        "label": "Ground floor",
+        "number": "01",
+        "title": "The grand foyer.",
+        "text": "Twin curved staircases under a double-height ceiling."
+      },
+      {
+        "image": "/renders/villa/living.webp",
+        "imageSmall": "/renders/villa/living-960.webp",
+        "label": "Ground floor",
+        "number": "01",
+        "title": "Living, in full light.",
+        "text": "Floor-to-ceiling glass opening onto the pool."
+      },
+      {
+        "image": "/renders/villa/lounge.webp",
+        "imageSmall": "/renders/villa/lounge-960.webp",
+        "label": "Ground floor",
+        "number": "01",
+        "title": "The family lounge.",
+        "text": "A fireplace wall, an open stair and the garden beyond."
+      },
+      {
+        "image": "/renders/villa/dining.webp",
+        "imageSmall": "/renders/villa/dining-960.webp",
+        "label": "Ground floor",
+        "number": "01",
+        "title": "Dining for ten.",
+        "text": "Marble, brick and a wall of glass to the terrace."
+      },
+      {
+        "image": "/renders/villa/kitchen.webp",
+        "imageSmall": "/renders/villa/kitchen-960.webp",
+        "label": "Ground floor",
+        "number": "01",
+        "title": "The kitchen.",
+        "text": "A black marble island and full-height storage."
+      },
+      {
+        "image": "/renders/villa/pool.webp",
+        "imageSmall": "/renders/villa/pool-960.webp",
+        "label": "Courtyard",
+        "number": "01",
+        "title": "The courtyard pool.",
+        "text": "At the heart of the home, overlooked by every room."
+      },
+      {
+        "image": "/renders/villa/games.webp",
+        "imageSmall": "/renders/villa/games-960.webp",
+        "label": "Lower level",
+        "number": "-1",
+        "title": "Games & bar.",
+        "text": "Snooker, a lounge and a bar for evenings in."
+      },
+      {
+        "image": "/renders/villa/garden.webp",
+        "imageSmall": "/renders/villa/garden-960.webp",
+        "label": "Complete",
+        "number": "—",
+        "title": "Live above the ordinary.",
+        "text": "Terraced lawns and a home made for long evenings."
+      }
+    ]
+  }
+}

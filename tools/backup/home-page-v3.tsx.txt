@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { brand, project } from "@/config/brand";
+import { getUnits } from "@/lib/server/units";
+import { Wordmark } from "@/components/ui/Logo";
+import { content, fill } from "@/components/company/content";
+import { CompanyHero, CompanyNav } from "@/components/company/CompanyHero";
+import { StatsStrip } from "@/components/company/StatsStrip";
+import { Explorer } from "@/components/company/Explorer";
+import { ContactSection } from "@/components/company/ContactSection";
+
+/*
+ * Onyx Renders website (v3, Dec 2026) — "show, don't tell": hero film from our 3D model → 3 facts → explorer of the
+ * sample project (filters, list, building view, detail panel with plan / brochure / book) → contact.
+ * All text: src/content/company.json. Features come next (step 2). Older versions: tools/backup/home-page-v1/v2.
+ * Only our demo project is shown — client projects stay private.
+ */
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: { absolute: `${content.brand} — interactive 3D for real estate` },
+  description: content.hero.subtitle.replace(/\s*\[.*?\]\s*/g, " ").trim(),
+  alternates: { canonical: "/" },
+};
+
+const STILLS = ["/films/stills/1.jpg", "/films/stills/2.jpg", "/films/stills/3.jpg"];
+
+export default async function Home() {
+  const units = await getUnits();
+  const vars = { homes: units.length, available: units.filter((u) => u.status === "available").length, buildings: new Set(units.map((u) => u.building)).size };
+  const c = content;
+  return (
+    <div className="min-h-screen bg-[#060708] font-sans text-white antialiased" data-company-site>
+      <a href="#explore" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black">
+        Skip to the homes
+      </a>
+      <CompanyNav items={c.nav} />
+      <main>
+        <CompanyHero kicker={c.hero.kicker} headline={c.hero.headline} subtitle={c.hero.subtitle} cta={c.hero.cta} video={c.hero.video} poster={c.hero.poster} mobileImage={c.hero.mobileImage} />
+        <StatsStrip stats={c.stats.map((s) => ({ ...s, value: fill(s.value, vars) }))} />
+        <Explorer
+          units={units}
+          showPrices={project.showPrices}
+          projectSlug={c.explorer.projectSlug}
+          projectName={project.name}
+          noun={c.explorer.itemNoun}
+          stills={STILLS}
+          whatsapp={c.contact.whatsapp}
+          whatsappText={c.contact.whatsappText}
+        />
+        <ContactSection title={c.contact.title} text={c.contact.text} whatsapp={c.contact.whatsapp} whatsappText={c.contact.whatsappText} email={c.contact.email || brand.supportEmail} city={c.contact.city} mapQuery={c.contact.mapQuery} />
+      </main>
+      <footer className="border-t border-white/10 px-5 py-10 sm:px-10">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 text-[12px] text-white/45">
+          <Wordmark />
+          <span>
+            © {new Date().getFullYear()} {c.brand} · pictures and film are made from our 3D models
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}

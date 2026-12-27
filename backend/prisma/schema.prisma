@@ -1,0 +1,366 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A client (real-estate developer). Every project, user and lead belongs to exactly one organisation.
+model Organization {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  plan      Plan_Tier @default(PROJECT)
+  createdAt DateTime  @default(now())
+  users     User[]
+  projects  Project[]
+  invites   Invite[]
+}
+
+/// Invitation to join an organisation. Only the SHA-256 of the token is stored; the link holds the token itself.
+model Invite {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           Role         @default(SALES_AGENT)
+  tokenHash      String       @unique
+  invitedById    String?
+  invitedByName  String?
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([email])
+}
+
+/// Who changed what and when (admin panel). organizationId = whose data it was (null = platform-wide).
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  actorId        String?
+  actorEmail     String
+  actorName      String?
+  action         String
+  entity         String
+  entityId       String?
+  summary        String
+  details        Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+enum Plan_Tier {
+  PROJECT
+  SUBSCRIPTION
+}
+
+model User {
+  id             String        @id @default(cuid())
+  organizationId String?
+  email          String        @unique
+  name           String
+  passwordHash   String
+  role           Role          @default(SALES_AGENT)
+  createdAt      DateTime      @default(now())
+  lastLoginAt    DateTime?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+enum Role {
+  SUPER_ADMIN
+  CLIENT_ADMIN
+  SALES_AGENT
+}
+
+/// Buyer enquiry from the website (lead form / WhatsApp click-through).
+model Lead {
+  id        String     @id @default(cuid())
+  projectId String
+  unitId    String?
+  name      String
+  phone     String
+  email     String?
+  message   String?
+  source    String     @default("website")
+  status    LeadStatus @default(NEW)
+  /// sales agent the lead is assigned to (admin → Leads)
+  assigneeId String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @default(now()) @updatedAt
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  unit      Unit?      @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  notes     LeadNote[]
+
+  @@index([projectId, createdAt])
+  @@index([unitId])
+}
+
+/// Internal note on a lead ("called, wants a visit on Saturday").
+model LeadNote {
+  id         String   @id @default(cuid())
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId   String?
+  authorName String
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  WON
+  LOST
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  organizationId String?
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  leads        Lead[]
+  name         String        @unique
+  slug         String        @unique
+  tagline      String?
+  logoUrl      String?
+  heroImageUrl String?
+  /// City shown on cards ("Lahore")
+  city         String?
+  /// Floors per building for projects added from the admin panel (demo units are generated from it)
+  floors       Int           @default(6)
+  /// Masterplan pins on the hero image: [{ id, label, building, x, y }] (x / y in % of the image)
+  hotspots     Json?
+  primaryColor String        @default("#0E1A2B")
+  accentColor  String        @default("#C3A06C")
+  /// PUBLIC = shown on the client's public link (/c/<org-slug>); PRIVATE = only signed-in members of that organisation
+  visibility   ProjectVisibility @default(PUBLIC)
+  /// Project settings (admin → Project settings)
+  currency        String   @default("PKR")
+  languages       String[] @default(["en"])
+  defaultLanguage String   @default("en")
+  /// false = prices are never sent to the public site ("Price on request")
+  showPrices      Boolean  @default(true)
+  contactName     String?
+  contactPhone    String?
+  contactWhatsapp String?
+  contactEmail    String?
+  contactAddress  String?
+  /// Draft projects are hidden from buyers; previewToken opens a private preview link
+  published       Boolean  @default(true)
+  previewToken    String?  @unique
+  /// { logoUrl, faviconUrl, shareImageUrl, primaryColor, accentColor, headingFont, bodyFont }
+  branding        Json?
+  /// { [language]: { headline, tagline, about, ctaLabel, disclaimer, contactNote } }
+  content         Json?
+  /// { emails[], memberIds[], notifyAssignee, whatsapp, whatsappMessage }
+  notifications   Json?
+  /// P8: { subdomain, domains[], intro, embed } — subdomain / domains are mirrored below so they stay unique
+  site            Json?
+  /// P9: { pdf: unit sheet template, sync: data sync link + schedule + last result }
+  automation      Json?
+  /// <subdomain>.<SITE_ROOT_DOMAIN> (e.g. magnolia.onyxrenders.com)
+  subdomain       String?  @unique
+  domains         ProjectDomain[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @default(now()) @updatedAt
+  buildings    Building[]
+  unitTypes    UnitType[]
+  views        ProjectView[]
+  files        ProjectFile[]
+
+  @@index([organizationId])
+}
+
+/// P8: a client's own domain pointing at the project (CNAME → CNAME_TARGET)
+model ProjectDomain {
+  id        String       @id @default(cuid())
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  host      String       @unique
+  status    DomainStatus @default(PENDING)
+  message   String?
+  checkedAt DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([projectId])
+}
+
+enum DomainStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+enum FileKind {
+  MODEL
+  PANORAMA
+  PLAN
+  FRAME
+  OTHER
+}
+
+enum FileStatus {
+  UPLOADING
+  READY
+}
+
+/// A big project file (3D model .glb, 360° panorama, plan). The bytes live in storage (local disk or Cloudflare R2);
+/// only the key is kept here. meta: model → { names, meshes }, panorama → { tour, room, order, links }.
+model ProjectFile {
+  id             String     @id
+  projectId      String
+  project        Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organizationId String?
+  kind           FileKind
+  name           String
+  contentType    String
+  size           BigInt
+  key            String     @unique
+  status         FileStatus @default(UPLOADING)
+  uploadId       String?
+  partSize       Int
+  meta           Json       @default("{}")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @default(now()) @updatedAt
+
+  @@index([projectId, kind])
+}
+
+enum ProjectVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Building {
+  id        String  @id @default(cuid())
+  projectId String
+  name      String
+  floors    Int     @default(6)
+  /// Display order of the sections (structure editor)
+  sortOrder Int     @default(0)
+  /// Ordered floors: [{ level, label }]. null = levels 1..floors with default labels.
+  floorList Json?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units     Unit[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+}
+
+model Unit {
+  id          String     @id @default(cuid())
+  buildingId  String
+  typeId      String?
+  code        String
+  floor       Int
+  rooms       Int
+  area        Decimal    @db.Decimal(8, 2)
+  terrace     Decimal    @default(0) @db.Decimal(8, 2)
+  price       Int?
+  status      UnitStatus @default(AVAILABLE)
+  orientation String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  building    Building   @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  type        UnitType?  @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  masks       Mask[]
+  leads       Lead[]
+
+  @@unique([buildingId, code])
+  @@index([typeId])
+  @@index([buildingId, floor])
+  @@index([buildingId, status])
+  @@index([status])
+  @@index([rooms])
+  @@index([area])
+}
+
+enum UnitStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+}
+
+/// Apartment type (e.g. T2). Units point to a type; the type owns the plans.
+model UnitType {
+  id        String  @id @default(cuid())
+  projectId String
+  code      String
+  name      String
+  rooms     Int
+  bathrooms   Int?
+  /// Typical area in m² (units keep their own exact area)
+  area        Decimal? @db.Decimal(8, 2)
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  units     Unit[]
+  plans     Plan[]
+
+  @@unique([projectId, code])
+  @@index([projectId])
+}
+
+model Plan {
+  id         String   @id @default(cuid())
+  unitTypeId String
+  kind       PlanKind @default(FLOOR_PLAN)
+  title      String
+  url        String
+  sortOrder  Int      @default(0)
+  unitType   UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  @@index([unitTypeId])
+}
+
+/// A way of looking at the project (masterplan image, floor-plan image, ...).
+model ProjectView {
+  id        String  @id @default(cuid())
+  projectId String
+  key       String
+  label     String
+  imageUrl  String?
+  sortOrder Int     @default(0)
+  /// camera views manager: { day: [fileId…], night: [fileId…] } in play order
+  frames    Json?
+  isDefault Boolean @default(false)
+  /// bumped when a frame is replaced (cache busting)
+  version   Int     @default(1)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  masks     Mask[]
+
+  @@unique([projectId, key])
+  @@index([projectId])
+}
+
+/// Clickable polygon of a unit inside a view. points = [[x,y],...] in % (0-100) of the view image.
+model Mask {
+  id     String      @id @default(cuid())
+  viewId String
+  unitId String
+  /// frame index inside the view (0 = first / still image)
+  frame  Int         @default(0)
+  points Json
+  view   ProjectView @relation(fields: [viewId], references: [id], onDelete: Cascade)
+  unit   Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([viewId])
+  @@index([unitId])
+}
+
+enum PlanKind {
+  FLOOR_PLAN
+  FURNISHED_PLAN
+  SITE_PLAN
+}

@@ -1,0 +1,16 @@
+{
+  "name": "onyx-e2e",
+  "private": true,
+  "description": "Browser end-to-end tests (Playwright). Needs the website on :3000 and the backend on :4000 (memory mode).",
+  "scripts": {
+    "smoke": "node ci-smoke.js",
+    "admin": "node p9-admin-panel.js",
+    "assets": "node p10-assets-leads.js",
+    "frames": "node p11-200-frames.js",
+    "sites": "node p12-sites-embed.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "playwright": "1.63.0"
+  }
+}

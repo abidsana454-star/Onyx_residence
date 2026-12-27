@@ -1,0 +1,36 @@
+// Day 83: empty & reset states, active filter count
+const { chromium } = require('playwright');
+const S = process.argv[2] || '.';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.route(/fonts\.googleapis|fonts\.gstatic/, r => r.abort());
+  const p = await ctx.newPage(); p.on('pageerror', e => console.log('PAGEERR', e.message));
+  let fails = 0; const check = (n, ok, i) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${i ?? ''}`); if (!ok) fails++; };
+  const count = async () => (await p.locator('h2 + div span').first().textContent()).trim();
+  const active = async () => (await p.locator('[data-active-filters]').count()) ? Number(await p.locator('[data-active-filters]').getAttribute('data-active-filters')) : 0;
+  await p.goto((process.env.BASE || 'http://localhost:3000') + '/floor-plans', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(8000);
+  const all = await count();
+  check('No filters → no active-filter row', (await active()) === 0);
+  await p.selectOption('select[aria-label="Rooms"]', '2'); await p.fill('input[type=search]', 'a'); 
+  await p.click('button:has-text("More filters")'); await p.click('#unit-filter-drawer button:has-text("Available")'); await p.click('button:has-text("More filters")');
+  await p.waitForTimeout(500);
+  check('Active filter count = 3 (rooms, search, status)', (await active()) === 3, String(await active()));
+  await p.screenshot({ path: `${S}/d83-active.png`, clip: { x: 0, y: 64, width: 420, height: 520 } });
+  await p.click('button[aria-label="Remove filter “a”"]'); await p.waitForTimeout(400);
+  check('× on a pill removes just that filter', (await active()) === 2 && (await p.inputValue('input[type=search]')) === '', String(await active()));
+  await p.selectOption('select[aria-label="Minimum area"]', { index: 8 }); await p.selectOption('select[aria-label="Floor"]', '1'); await p.waitForTimeout(500);
+  const empty = await p.locator('[role=status]').textContent().catch(() => '');
+  check('No-results message', /No units match your filters/.test(empty) && /Filters on: 4/.test(empty), empty.trim());
+  await p.screenshot({ path: `${S}/d83-empty.png`, clip: { x: 0, y: 64, width: 420, height: 836 } });
+  await p.click('[role=status] button:has-text("Reset all filters")'); await p.waitForTimeout(600);
+  check('Reset brings back every unit', (await count()) === all && (await active()) === 0, await count());
+  await p.goBack(); await p.waitForTimeout(800);
+  check('Back after reset restores the filters', (await active()) === 4, String(await active()));
+  await p.click('button:has-text("Reset all")'); await p.waitForTimeout(500);
+  check('"Reset all" in the filter row works', (await active()) === 0 && (await count()) === all);
+  await p.locator('button[aria-pressed]:has(svg.lucide-heart)').first().click(); await p.waitForTimeout(500);
+  const favEmpty = await p.locator('[role=status]').textContent().catch(() => '');
+  check('Favourites-only with none saved → own message', /No favourites yet/.test(favEmpty), favEmpty.trim());
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS');
+  await b.close();
+})();

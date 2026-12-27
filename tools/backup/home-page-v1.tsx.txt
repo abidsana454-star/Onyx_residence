@@ -1,0 +1,277 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { brand, project } from "@/config/brand";
+import { getUnits } from "@/lib/server/units";
+import { formatPrice, formatPriceShort } from "@/lib/format";
+import { TOWER, VILLA, VILLA_BLOCKS } from "@/data/projects";
+import { LandingHeader } from "@/components/landing/LandingHeader";
+import { TowerSpin } from "@/components/landing/TowerSpin";
+import { FilmSection } from "@/components/landing/FilmSection";
+import { TourSection } from "@/components/landing/TourSection";
+import { Wordmark } from "@/components/ui/Logo";
+import { CinematicHero, type HeroSlide } from "@/components/cinematic/CinematicHero";
+import { FeaturesShowcase, type Feature } from "@/components/cinematic/FeaturesShowcase";
+import { ApartmentPicker } from "@/components/cinematic/ApartmentPicker";
+
+/** Hero pictures — demo renders only (no client files on the public page). For a fly-through film pass `video` (demo film only). */
+const HERO_SLIDES: HeroSlide[] = [
+  { src: "/renders/hero/hero.webp", srcSet: "/renders/hero/hero-876.webp 876w, /renders/hero/hero.webp 1600w", alt: "Onyx Residences — the landmark building by day", pos: "50% 55%" },
+  { src: "/renders/onyx-hero.webp", srcSet: "/renders/onyx-hero-960.webp 960w, /renders/onyx-hero.webp 1478w", alt: "", pos: "60% 50%" },
+  { src: "/renders/story/night.webp", srcSet: "/renders/story/night-960.webp 960w, /renders/story/night.webp 1600w", alt: "", pos: "50% 55%" },
+];
+
+const FEATURES: Feature[] = [
+  { title: "Landmark architecture", text: "A building you recognise from the road — sculpted terraces, planted roofs and glass that catches the evening.", img: "/renders/hero/hero.webp", pos: "50% 55%", icon: "building" },
+  { title: "Evening light", text: "Warm light in every window after sunset; paths and gardens lit softly, never glaring.", img: "/renders/story/night.webp", pos: "50% 55%", icon: "moon" },
+  { title: "Around a private lake", text: "Water on every side and a single road in — calm, quiet and safe.", img: `${TOWER.renders}/1920/12.webp`, pos: "30% 70%", icon: "water" },
+  { title: "Inside a pine forest", text: "Thousands of trees between you and the city, with walking trails from the door.", img: `${TOWER.renders}/1920/24.webp`, pos: "50% 60%", icon: "leaf" },
+  { title: "Covered parking", text: "A carport for residents and visitor bays by the exit road.", img: `${TOWER.renders}/1920/10.webp`, pos: "15% 85%", icon: "car" },
+  { title: "City at your door", text: "Shops, cafés and offices minutes away — the quiet of the lake without the long drive.", img: "/renders/onyx-hero.webp", pos: "60% 50%", icon: "city" },
+  { title: "Designed in detail", text: "Every line drawn first by hand — the plans you see are the plans that get built.", img: "/renders/story/sketch.webp", pos: "50% 55%", icon: "pen" },
+];
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: { absolute: `${project.name} — ${brand.name}` },
+  description: `${project.name}, ${project.city}: a glass tower, villas and pine residences round a private lake. Explore every floor in 3D, compare plans and see live availability.`,
+  alternates: { canonical: "/" },
+};
+
+/** Spaced capitals that fill the width, like the "L O C A T I O N" bands of the reference site. */
+function Spaced({ word, className = "" }: { word: string; className?: string }) {
+  return (
+    <div aria-hidden className={`flex select-none justify-between overflow-hidden px-4 font-display font-light uppercase leading-none sm:px-8 ${className}`}>
+      {word.split("").map((c, i) => (
+        <span key={i}>{c}</span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Start page (localhost:3000) — editorial, image-led, inspired by premium residential sites:
+ * full-screen hero, two-tone statements, a scroll-driven 360° tower, residences, amenities, location, numbers, footer.
+ * Everything is real data (prices, availability) or our own renders; only the location cards are demo text (brand.ts).
+ */
+export default async function Home() {
+  const units = await getUnits();
+  const avail = units.filter((u) => u.status === "available");
+  const groups = [
+    {
+      name: TOWER.name,
+      line: `${TOWER.floors} floors of mirror glass over the lake`,
+      img: `${TOWER.renders}/1280/3.webp`,
+      href: "/masterplan",
+      list: units.filter((u) => u.building === TOWER.code),
+    },
+    {
+      name: "Villas",
+      line: "Independent homes, 5 Marla to 2 Kanal",
+      img: `${VILLA.renders}/1280/0.webp`,
+      href: "/villa-plans",
+      list: units.filter((u) => u.building === VILLA.code),
+    },
+    {
+      name: "Pine Residences",
+      line: "Five low-rise blocks in the forest",
+      img: `${VILLA.renders}/1280/18.webp`,
+      href: "/floor-plans?b=PA",
+      list: units.filter((u) => VILLA_BLOCKS.some((b) => b.code === u.building)),
+    },
+  ].map((g) => {
+    const open = g.list.filter((u) => u.status === "available" && u.price);
+    return { ...g, available: open.length, from: open.length ? Math.min(...open.map((u) => u.price!)) : null };
+  });
+  const fromAll = avail.filter((u) => u.price).reduce((m, u) => Math.min(m, u.price!), Infinity);
+  const buildings = new Set(units.map((u) => u.building)).size;
+
+
+  const serifBig = "font-serif text-[28px] leading-[1.15] tracking-[-0.01em] sm:text-[44px]";
+
+  return (
+    <div className="overflow-x-clip bg-[#040b0c] text-white">
+      <LandingHeader />
+
+      {/* ───────────── hero (cinematic, demo renders only) ───────────── */}
+      <CinematicHero
+        slides={HERO_SLIDES}
+        eyebrow={`A project by ${project.clientName || brand.name} · ${project.city}`}
+        title={"Your place\nby the lake"}
+        text={`${project.name}: a glass tower, villas and pine residences round a private lake. Walk every floor in 3D before you visit.`}
+        stats={project.nearby.slice(0, 3).map((n) => ({ value: String(n.minutes), label: `minutes to ${n.place.toLowerCase()}` }))}
+        location={project.city}
+        nav={[
+          { label: "Home", href: "#story" },
+          { label: "Apartments", href: "#apartments" },
+          { label: "Features", href: "#features" },
+          { label: "Contact", href: "#contact" },
+        ]}
+        links={[
+          { label: "Select an apartment", href: "#apartments", primary: true },
+          { label: "Explore in 3D", href: "/masterplan" },
+        ]}
+      />
+
+      {/* ───────────── statement (two-tone) ───────────── */}
+      <section id="story" className="mx-auto grid max-w-[1400px] gap-8 px-5 py-24 sm:px-10 sm:py-36 lg:grid-cols-[220px_1fr]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#9dd0d6]">Why Onyx</p>
+        <p className={serifBig}>
+          Your next home, seen before you visit.{" "}
+          <span className="text-white/35">Walk every floor in 3D, compare the views from each side and choose with certainty — not from a brochure, from the building itself.</span>
+        </p>
+      </section>
+
+      {/* ───────────── apartments: filter over the render ───────────── */}
+      <ApartmentPicker units={units} frames={[3, 12, 21, 30].map((k) => `${TOWER.renders}/1920/${k}.webp`)} showPrices={project.showPrices} />
+
+      {/* ───────────── films from Onyx Renders (hidden until added in pilot.json) ───────────── */}
+      <TourSection />
+
+      <FilmSection />
+
+      {/* ───────────── 360° tower ───────────── */}
+      <TowerSpin
+        dir={TOWER.renders}
+        steps={[
+          { k: "Floors", v: String(TOWER.floors), text: "A slim glass tower — the tallest point on the lake." },
+          { k: "Homes in the tower", v: String(units.filter((u) => u.building === TOWER.code).length), text: "Two-, three- and four-room apartments, every one with a terrace." },
+          { k: "Short buildings round it", v: "5", text: "Low-rise blocks frame the tower and keep the views open." },
+          { k: "Road in", v: "1", text: "A single bridge over the water — the estate stays private." },
+        ]}
+      />
+
+      {/* ───────────── residences ───────────── */}
+      <section className="bg-[#eef1ec] pb-24 pt-16 text-[#0c1a1c] sm:pb-32 sm:pt-24">
+        <Spaced word="Residences" className="text-[clamp(34px,9vw,150px)] text-[#0c1a1c]/90" />
+        <div className="mx-auto mt-14 grid max-w-[1500px] gap-6 px-5 sm:px-10 md:grid-cols-3">
+          {groups.map((g) => (
+            <Link prefetch={false} key={g.name} href={g.href} className="group block" data-residence={g.name}>
+              <div className="overflow-hidden rounded-2xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={g.img} alt={g.name} loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" />
+              </div>
+              <div className="mt-5 flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-serif text-[30px] leading-tight">{g.name}</h3>
+                  <p className="mt-1 text-[14px] text-[#0c1a1c]/60">{g.line}</p>
+                </div>
+                <span className="mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#0c1a1c]/25 transition-colors group-hover:bg-[#0c1a1c] group-hover:text-white">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-4 flex gap-6 border-t border-[#0c1a1c]/15 pt-4 text-[12px] font-semibold uppercase tracking-[0.18em] text-[#0c1a1c]/70">
+                <span>{g.available} available</span>
+                {g.from && project.showPrices && <span>From {formatPrice(g.from)}</span>}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────────── features: one big picture, a list switches it ───────────── */}
+      <FeaturesShowcase
+        text="Everything around the homes is planned with them — water, trees, light and the way you arrive."
+        items={FEATURES}
+      />
+
+      {/* ───────────── location ───────────── */}
+      <section className="bg-[#59625f] pb-20 pt-16 sm:pb-28 sm:pt-24">
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.32em] text-white/80">For everyday life</p>
+        <div className="mx-auto mt-10 grid max-w-[1500px] gap-4 px-5 sm:grid-cols-2 sm:px-10 lg:grid-cols-4">
+          {project.nearby.map((n) => (
+            <div key={n.place} className="flex min-h-[220px] flex-col justify-between rounded-2xl bg-[#040b0c]/25 p-6 backdrop-blur">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-white text-[18px] font-semibold text-[#061214]">{n.minutes}</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/80">min</span>
+              </div>
+              <div>
+                <p className="font-serif text-[26px] leading-tight">{n.place}</p>
+                <p className="mt-2 text-[14px] text-white/70">{n.note}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <Spaced word="Location" className="mt-16 text-[clamp(34px,9vw,150px)] text-white/25" />
+      </section>
+
+      {/* ───────────── numbers + call to action ───────────── */}
+      <section id="contact" className="mx-auto max-w-[1400px] px-5 py-24 sm:px-10 sm:py-32">
+        <dl className="grid grid-cols-2 gap-y-10 border-y border-white/15 py-10 md:grid-cols-4">
+          {[
+            [String(units.length), "Homes"],
+            [String(avail.length), "Available now"],
+            [String(buildings), "Buildings"],
+            project.showPrices && Number.isFinite(fromAll) ? [formatPriceShort(fromAll), "Starting from"] : [String(TOWER.floors), "Floors in the tower"],
+          ].map(([v, k]) => (
+            <div key={k} className="px-2">
+              <dd className="font-display text-[36px] font-light tracking-tight sm:text-[52px]">{v}</dd>
+              <dt className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/55">{k}</dt>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-20 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+          <p className={serifBig}>
+            Find the one that fits.{" "}
+            <span className="text-white/35">Filter by rooms, floor, view and price — then see it on the building before you call.</span>
+          </p>
+          <div className="flex flex-wrap gap-3 lg:justify-end">
+            <Link prefetch={false} href="/units" className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[12px] font-semibold uppercase tracking-[0.24em] text-[#061214] hover:bg-[#9dd0d6]">
+              Select an apartment <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link prefetch={false} href="/masterplan" className="inline-flex items-center gap-2 rounded-full border border-white/40 px-7 py-4 text-[12px] font-semibold uppercase tracking-[0.24em] hover:border-white">
+              Explore in 3D
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────── footer ───────────── */}
+      <footer className="border-t border-white/10 bg-[#020607] px-5 pb-8 pt-16 sm:px-10">
+        <div className="mx-auto grid max-w-[1500px] gap-12 md:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <Wordmark />
+            <p className="mt-6 max-w-xs text-[14px] leading-relaxed text-white/55">{project.name} — {project.description}</p>
+          </div>
+          <div className="grid gap-2 text-[22px] font-light">
+            {[
+              ["Masterplan", "/masterplan"],
+              ["All apartments", "/units"],
+              ["Villa plans", "/villa-plans"],
+              ["Floor plans", "/floor-plans"],
+              ["Sign in", "/login"],
+            ].map(([t, h]) => (
+              <Link prefetch={false} key={h} href={h} className="w-fit text-white/80 hover:text-white">
+                {t}
+              </Link>
+            ))}
+          </div>
+          <div className="grid content-start gap-5 text-[14px] text-white/70">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Sales</p>
+              <a href={`mailto:${brand.supportEmail}`} className="mt-2 inline-flex items-center gap-2 hover:text-white">
+                <Mail className="h-4 w-4" /> {brand.supportEmail}
+              </a>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Site</p>
+              <p className="mt-2 inline-flex items-center gap-2">
+                <MapPin className="h-4 w-4" /> {project.name}, {project.city}
+              </p>
+            </div>
+          </div>
+        </div>
+        <p aria-hidden className="mx-auto mt-16 max-w-[1500px] select-none font-display text-[clamp(56px,16vw,260px)] font-extrabold uppercase leading-[0.8] tracking-[-0.04em] text-white/[0.07]">
+          {project.name.split(" ")[0]}
+        </p>
+        <div className="mx-auto mt-6 flex max-w-[1500px] flex-wrap justify-between gap-3 text-[12px] text-white/40">
+          <span>
+            © {new Date().getFullYear()} {brand.name}
+          </span>
+          <span>Images are 3D renders · prices and availability update live</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

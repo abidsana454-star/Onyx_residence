@@ -1,0 +1,41 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<canvas id="c" width="3000" height="3000"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.localClippingEnabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#ffffff');
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/model.glb');
+const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
+const box = new THREE.Box3().setFromObject(root);
+window.info = { min: box.min.toArray(), max: box.max.toArray() };
+// histogram of upward-facing triangle area by world Y
+const bins = new Float64Array(400); const H = box.max.y - box.min.y;
+const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), m4 = new THREE.Matrix4();
+root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry; const pos = g.attributes.position; const idx = g.index;
+  const mats = []; if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); mats.push(new THREE.Matrix4().multiplyMatrices(o.matrixWorld, m4)); } } else mats.push(o.matrixWorld);
+  const tri = idx ? idx.count / 3 : pos.count / 3; const step = Math.max(1, Math.floor(tri / 20000));
+  for (const M of mats) for (let t = 0; t < tri; t += step) { const i0 = idx ? idx.getX(t*3) : t*3, i1 = idx ? idx.getX(t*3+1) : t*3+1, i2 = idx ? idx.getX(t*3+2) : t*3+2;
+    a.fromBufferAttribute(pos, i0).applyMatrix4(M); b.fromBufferAttribute(pos, i1).applyMatrix4(M); c.fromBufferAttribute(pos, i2).applyMatrix4(M);
+    n.subVectors(b, a).cross(c.clone().sub(a)); const area = n.length() / 2 * step; if (area <= 0) continue; n.normalize();
+    if (Math.abs(n.y) > 0.95) { const y = (a.y + b.y + c.y) / 3; const k = Math.min(399, Math.max(0, Math.floor((y - box.min.y) / H * 400))); bins[k] += area; } } });
+window.bins = Array.from(bins); window.H = H;
+// lights
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(0.3, 1, 0.2); scene.add(d);
+// section caps: a dark back-face copy of every mesh — where a wall is cut you look into it and see its dark inside
+const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+const capMat = new THREE.MeshBasicMaterial({ color: '#1d2b2e', side: THREE.BackSide, clippingPlanes: [plane] });
+const meshes = []; root.traverse((o) => o.isMesh && meshes.push(o));
+for (const o of meshes) { let c; if (o.isInstancedMesh) { c = new THREE.InstancedMesh(o.geometry, capMat, o.count); c.instanceMatrix.copy(o.instanceMatrix); } else c = new THREE.Mesh(o.geometry, capMat); c.userData.cap = true; c.visible = false; o.add(c); }
+scene.background = new THREE.Color('#f4f2ee');
+window.cut = (yCut, pad = 1.04) => {
+  plane.constant = yCut ?? 1e9;
+  root.traverse((o) => { if (o.isMesh && o.userData.cap) o.visible = yCut !== null; else if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((mt) => { mt.clippingPlanes = yCut === null ? [] : [plane]; mt.side = THREE.FrontSide; mt.needsUpdate = true; }); } });
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2; const w = (box.max.x - box.min.x) * pad, dpt = (box.max.z - box.min.z) * pad; const s = Math.max(w, dpt) / 2;
+  const cam = new THREE.OrthographicCamera(-s, s, s, -s, 0.1, 1000); cam.position.set(cx, box.max.y + 50, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, box.min.y, cz);
+  renderer.render(scene, cam); return true; };
+window.ready = true;
+</script></body></html>

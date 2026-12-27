@@ -1,0 +1,1038 @@
+{
+  "project": "Magnolia Trace Townhomes",
+  "location": "Ansley Blvd & Calderwood Dr, Alexandria (Rapides Parish), Louisiana",
+  "developer": "DSLD Homes (plans) \u00b7 Forte & Tablada (site plan)",
+  "units": 65,
+  "buildings": 15,
+  "guestParking": 38,
+  "types": {
+    "A": {
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "livingSqft": 1124,
+      "frontPorchSqft": 26,
+      "rearPorchSqft": 43,
+      "garageSqft": 266,
+      "totalSqft": 1459,
+      "plan": "/floor-plans/magnolia/unit-a.webp",
+      "rooms": [
+        "Living room",
+        "Dining room",
+        "Kitchen",
+        "Master bedroom + bath",
+        "Bedroom 2",
+        "Bedroom 3",
+        "Hall bath",
+        "Laundry",
+        "Foyer",
+        "1-car garage",
+        "Front porch",
+        "Rear porch"
+      ]
+    },
+    "B": {
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "livingSqft": 1101,
+      "frontPorchSqft": 57,
+      "rearPorchSqft": 54,
+      "garageSqft": 277,
+      "totalSqft": 1489,
+      "plan": "/floor-plans/magnolia/unit-b.webp",
+      "rooms": [
+        "Family room",
+        "Dining room",
+        "Kitchen",
+        "Master bedroom + bath",
+        "Bedroom 2",
+        "Bath 2",
+        "Laundry",
+        "1-car garage",
+        "Front porch (private screen)",
+        "Rear porch"
+      ]
+    }
+  },
+  "notes": [
+    "Type: from the DSLD key plan (4-plex = A \u00b7 B \u00b7 B \u00b7 A). 5-unit buildings (B06, B07, B11, B14, B15) are a guess (A \u00b7 B \u00b7 B \u00b7 B \u00b7 A) \u2014 confirm with Onyx Renders / client.",
+    "status/price: not in the files yet \u2014 client to provide.",
+    "sitePlanXY: centre of the unit number in 250251_SITE_PLAN.pdf (PDF points) \u2014 used to place the clickable unit boxes on the 3D model."
+  ],
+  "items": [
+    {
+      "code": "MT-01",
+      "number": 1,
+      "building": "B01",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        381.8,
+        422.1
+      ]
+    },
+    {
+      "code": "MT-02",
+      "number": 2,
+      "building": "B01",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        374.2,
+        469.6
+      ]
+    },
+    {
+      "code": "MT-03",
+      "number": 3,
+      "building": "B01",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        363.1,
+        512.9
+      ]
+    },
+    {
+      "code": "MT-04",
+      "number": 4,
+      "building": "B01",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        352.3,
+        562.3
+      ]
+    },
+    {
+      "code": "MT-05",
+      "number": 5,
+      "building": "B02",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        571.9,
+        597.5
+      ]
+    },
+    {
+      "code": "MT-06",
+      "number": 6,
+      "building": "B02",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        581.4,
+        554.8
+      ]
+    },
+    {
+      "code": "MT-07",
+      "number": 7,
+      "building": "B02",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        593.2,
+        513.7
+      ]
+    },
+    {
+      "code": "MT-08",
+      "number": 8,
+      "building": "B02",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        608.7,
+        461.3
+      ]
+    },
+    {
+      "code": "MT-09",
+      "number": 9,
+      "building": "B03",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        740.6,
+        496.5
+      ]
+    },
+    {
+      "code": "MT-10",
+      "number": 10,
+      "building": "B03",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        731.0,
+        543.5
+      ]
+    },
+    {
+      "code": "MT-11",
+      "number": 11,
+      "building": "B03",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        717.7,
+        591.4
+      ]
+    },
+    {
+      "code": "MT-12",
+      "number": 12,
+      "building": "B03",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        704.1,
+        636.1
+      ]
+    },
+    {
+      "code": "MT-13",
+      "number": 13,
+      "building": "B04",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        922.9,
+        697.5
+      ]
+    },
+    {
+      "code": "MT-14",
+      "number": 14,
+      "building": "B04",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        936.9,
+        655.7
+      ]
+    },
+    {
+      "code": "MT-15",
+      "number": 15,
+      "building": "B04",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        939.1,
+        610.3
+      ]
+    },
+    {
+      "code": "MT-16",
+      "number": 16,
+      "building": "B04",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        964.5,
+        567.3
+      ]
+    },
+    {
+      "code": "MT-17",
+      "number": 17,
+      "building": "B05",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1087.5,
+        601.9
+      ]
+    },
+    {
+      "code": "MT-18",
+      "number": 18,
+      "building": "B05",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1076.4,
+        648.9
+      ]
+    },
+    {
+      "code": "MT-19",
+      "number": 19,
+      "building": "B05",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1065.3,
+        691.7
+      ]
+    },
+    {
+      "code": "MT-20",
+      "number": 20,
+      "building": "B05",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1053.4,
+        733.7
+      ]
+    },
+    {
+      "code": "MT-21",
+      "number": 21,
+      "building": "B06",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1270.0,
+        796.3
+      ]
+    },
+    {
+      "code": "MT-22",
+      "number": 22,
+      "building": "B06",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1281.9,
+        753.3
+      ]
+    },
+    {
+      "code": "MT-23",
+      "number": 23,
+      "building": "B06",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1295.9,
+        705.1
+      ]
+    },
+    {
+      "code": "MT-24",
+      "number": 24,
+      "building": "B06",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1311.3,
+        659.3
+      ]
+    },
+    {
+      "code": "MT-25",
+      "number": 25,
+      "building": "B06",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1319.3,
+        613.0
+      ]
+    },
+    {
+      "code": "MT-26",
+      "number": 26,
+      "building": "B07",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1383.1,
+        807.3
+      ]
+    },
+    {
+      "code": "MT-27",
+      "number": 27,
+      "building": "B07",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1429.5,
+        819.3
+      ]
+    },
+    {
+      "code": "MT-28",
+      "number": 28,
+      "building": "B07",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1486.3,
+        832.3
+      ]
+    },
+    {
+      "code": "MT-29",
+      "number": 29,
+      "building": "B07",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1533.6,
+        844.6
+      ]
+    },
+    {
+      "code": "MT-30",
+      "number": 30,
+      "building": "B07",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1574.1,
+        855.5
+      ]
+    },
+    {
+      "code": "MT-31",
+      "number": 31,
+      "building": "B08",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1632.1,
+        877.1
+      ]
+    },
+    {
+      "code": "MT-32",
+      "number": 32,
+      "building": "B08",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1684.4,
+        894.1
+      ]
+    },
+    {
+      "code": "MT-33",
+      "number": 33,
+      "building": "B08",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1732.3,
+        902.1
+      ]
+    },
+    {
+      "code": "MT-34",
+      "number": 34,
+      "building": "B08",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1780.8,
+        918.1
+      ]
+    },
+    {
+      "code": "MT-35",
+      "number": 35,
+      "building": "B09",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1957.0,
+        1163.6
+      ]
+    },
+    {
+      "code": "MT-36",
+      "number": 36,
+      "building": "B09",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1910.4,
+        1160.6
+      ]
+    },
+    {
+      "code": "MT-37",
+      "number": 37,
+      "building": "B09",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1868.6,
+        1159.4
+      ]
+    },
+    {
+      "code": "MT-38",
+      "number": 38,
+      "building": "B09",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1816.9,
+        1156.5
+      ]
+    },
+    {
+      "code": "MT-39",
+      "number": 39,
+      "building": "B10",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1704.2,
+        1139.9
+      ]
+    },
+    {
+      "code": "MT-40",
+      "number": 40,
+      "building": "B10",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1655.3,
+        1128.8
+      ]
+    },
+    {
+      "code": "MT-41",
+      "number": 41,
+      "building": "B10",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1604.5,
+        1111.4
+      ]
+    },
+    {
+      "code": "MT-42",
+      "number": 42,
+      "building": "B10",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1562.8,
+        1100.6
+      ]
+    },
+    {
+      "code": "MT-43",
+      "number": 43,
+      "building": "B11",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1501.8,
+        1078.0
+      ]
+    },
+    {
+      "code": "MT-44",
+      "number": 44,
+      "building": "B11",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1454.1,
+        1066.9
+      ]
+    },
+    {
+      "code": "MT-45",
+      "number": 45,
+      "building": "B11",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1407.9,
+        1056.2
+      ]
+    },
+    {
+      "code": "MT-46",
+      "number": 46,
+      "building": "B11",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1357.3,
+        1044.7
+      ]
+    },
+    {
+      "code": "MT-47",
+      "number": 47,
+      "building": "B11",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1313.3,
+        1030.6
+      ]
+    },
+    {
+      "code": "MT-48",
+      "number": 48,
+      "building": "B12",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1179.1,
+        990.8
+      ]
+    },
+    {
+      "code": "MT-49",
+      "number": 49,
+      "building": "B12",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1132.7,
+        978.7
+      ]
+    },
+    {
+      "code": "MT-50",
+      "number": 50,
+      "building": "B12",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1086.8,
+        964.4
+      ]
+    },
+    {
+      "code": "MT-51",
+      "number": 51,
+      "building": "B12",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        1039.7,
+        953.3
+      ]
+    },
+    {
+      "code": "MT-52",
+      "number": 52,
+      "building": "B13",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        977.2,
+        935.2
+      ]
+    },
+    {
+      "code": "MT-53",
+      "number": 53,
+      "building": "B13",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        928.0,
+        925.0
+      ]
+    },
+    {
+      "code": "MT-54",
+      "number": 54,
+      "building": "B13",
+      "unitsInBuilding": 4,
+      "type": "B",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        883.1,
+        908.8
+      ]
+    },
+    {
+      "code": "MT-55",
+      "number": 55,
+      "building": "B13",
+      "unitsInBuilding": 4,
+      "type": "A",
+      "typeConfirmed": true,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        841.6,
+        896.1
+      ]
+    },
+    {
+      "code": "MT-56",
+      "number": 56,
+      "building": "B14",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        775.3,
+        877.4
+      ]
+    },
+    {
+      "code": "MT-57",
+      "number": 57,
+      "building": "B14",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        731.9,
+        865.4
+      ]
+    },
+    {
+      "code": "MT-58",
+      "number": 58,
+      "building": "B14",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        683.9,
+        853.1
+      ]
+    },
+    {
+      "code": "MT-59",
+      "number": 59,
+      "building": "B14",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        636.8,
+        840.2
+      ]
+    },
+    {
+      "code": "MT-60",
+      "number": 60,
+      "building": "B14",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        589.1,
+        825.9
+      ]
+    },
+    {
+      "code": "MT-61",
+      "number": 61,
+      "building": "B15",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        529.0,
+        811.0
+      ]
+    },
+    {
+      "code": "MT-62",
+      "number": 62,
+      "building": "B15",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        481.4,
+        796.1
+      ]
+    },
+    {
+      "code": "MT-63",
+      "number": 63,
+      "building": "B15",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        432.9,
+        782.8
+      ]
+    },
+    {
+      "code": "MT-64",
+      "number": 64,
+      "building": "B15",
+      "unitsInBuilding": 5,
+      "type": "B",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        385.7,
+        768.7
+      ]
+    },
+    {
+      "code": "MT-65",
+      "number": 65,
+      "building": "B15",
+      "unitsInBuilding": 5,
+      "type": "A",
+      "typeConfirmed": false,
+      "hand": null,
+      "status": "available",
+      "price": null,
+      "sitePlanXY": [
+        339.1,
+        754.0
+      ]
+    }
+  ]
+}

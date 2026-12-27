@@ -1,0 +1,23 @@
+{
+  "title": "The Villa",
+  "subtitle": "A private walk-through",
+  "end": "Book a private viewing",
+  "endSub": "Onyx Renders",
+  "shots": [
+    {"file": "c1.png", "caption": "Arrival", "sub": "The approach", "move": "in"},
+    {"file": "c2.png", "move": "right"},
+    {"file": "7.png", "caption": "Grand foyer", "sub": "Double height", "move": "in"},
+    {"file": "6.png", "move": "up"},
+    {"file": "A_24 - Photo.png", "move": "out"},
+    {"file": "A_2 - Photo.png", "caption": "Living", "sub": "Floor-to-ceiling glass", "move": "left"},
+    {"file": "A_7 - Photo.png", "move": "in"},
+    {"file": "A_18 - Photo.png", "caption": "Family lounge", "sub": "Open to the garden", "move": "right"},
+    {"file": "A_12 - Photo.png", "caption": "Dining", "sub": "Seats ten", "move": "in"},
+    {"file": "A_16 - Photo.png", "caption": "Kitchen", "sub": "Marble island", "move": "left"},
+    {"file": "A_8 - Photo.png", "caption": "Courtyard pool", "sub": "At the heart of the home", "move": "out"},
+    {"file": "8.png", "caption": "Garden terrace", "sub": "Outdoor living", "move": "right"},
+    {"file": "A_27 - Photo.png", "caption": "Games room", "sub": "Snooker & bar", "move": "in"},
+    {"file": "A_28 - Photo.png", "move": "left"},
+    {"file": "b3.png", "caption": "The garden front", "sub": "Terraced lawns", "move": "out"}
+  ]
+}

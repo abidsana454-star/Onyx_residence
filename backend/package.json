@@ -1,0 +1,45 @@
+{
+  "name": "aurelia-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/src/server.js",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=\"src/api/**\" --test-coverage-include=\"src/seed/**\" --test-coverage-include=\"src/routes/public.ts\" --test-coverage-include=\"src/app.ts\" --test-coverage-include=\"src/privacy/**\" --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-exclude=\"src/api/testUtil.ts\" --test-coverage-exclude=\"src/api/prismaRepository.ts\" --test-coverage-exclude=\"src/api/context.ts\" --test-coverage-lines=80 \"src/**/*.test.ts\"",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:reset": "prisma migrate reset",
+    "db:seed": "tsx prisma/seed.ts",
+    "testdata": "python3 test-data/generate_test_data.py"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1175.0",
+    "@aws-sdk/s3-request-presigner": "^3.1175.0",
+    "@prisma/client": "^6.0.0",
+    "@sentry/node": "^9.47.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.0",
+    "multer": "^1.4.5-lts.1",
+    "pdfkit": "^0.17.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.0.0",
+    "@types/pdfkit": "^0.17.7",
+    "prisma": "^6.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,222 @@
+/* eslint-disable @next/next/no-img-element -- pre-sized webp renders with srcSet */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Mail, MapPin } from "lucide-react";
+import { brand, project } from "@/config/brand";
+import { getUnits } from "@/lib/server/units";
+import { formatPriceShort } from "@/lib/format";
+import { Wordmark } from "@/components/ui/Logo";
+import { LeadForm } from "@/components/leads/LeadForm";
+import { HomeNav } from "@/components/home/HomeNav";
+import { HomeHero, type HeroShot } from "@/components/home/HomeHero";
+import { ApartmentFinder } from "@/components/home/ApartmentFinder";
+import { InteriorTour, type TourView } from "@/components/home/InteriorTour";
+import { FeatureReel, type ReelItem } from "@/components/home/FeatureReel";
+
+/*
+ * Start page v2 (Dec 2026) — cinematic, full-screen sections in the style of premium real-estate 3D sites:
+ * hero film/renders → filter apartments + plan → walk the home on its plan → features reel → location → contact.
+ * Only rendered pictures (no low-poly frames). A hero film can be dropped in as /films/hero.mp4 (set HERO_VIDEO).
+ * The old start page is kept as tools/backup/home-page-v1.tsx.txt.
+ */
+const HERO_VIDEO: string | undefined = undefined; // e.g. "/films/hero.mp4" once the 3D team delivers the fly-through
+
+const v = (slug: string) => ({ src: `/renders/villa/${slug}.webp`, srcSet: `/renders/villa/${slug}-960.webp 960w, /renders/villa/${slug}.webp 1920w` });
+/** Villa renders (exteriors) — web/public/renders/villa/gallery. */
+const gi = (slug: string) => ({ img: `/renders/villa/gallery/${slug}.webp`, srcSet: g(slug).srcSet });
+const g = (slug: string) => ({ src: `/renders/villa/gallery/${slug}.webp`, srcSet: `/renders/villa/gallery/${slug}-960.webp 960w, /renders/villa/gallery/${slug}.webp 1920w` });
+
+const HERO: HeroShot[] = [
+  { ...g("arrival-approach"), caption: "Arrival — the villa from the lawn", pos: "50% 60%" },
+  { ...g("front-entrance"), caption: "Columns and the double-height door", pos: "40% 55%" },
+  { ...g("terraced-lawns"), caption: "The whole house from the garden", pos: "50% 55%" },
+  { ...g("courtyard-pool"), caption: "The courtyard pool", pos: "50% 60%" },
+];
+const TOUR: TourView[] = [
+  { key: "foyer", title: "Foyer", caption: "double-height entrance", ...v("foyer"), x: 180, y: 182, dir: -90 },
+  { key: "living", title: "Living room", caption: "glass to the garden", ...v("living"), x: 52, y: 100, dir: -60 },
+  { key: "lounge", title: "Family lounge", caption: "open-plan seating", ...v("lounge"), x: 312, y: 100, dir: -120 },
+  { key: "dining", title: "Dining", caption: "seats ten", ...v("dining"), x: 52, y: 160, dir: -30 },
+  { key: "kitchen", title: "Kitchen", caption: "island and breakfast bar", ...v("kitchen"), x: 312, y: 160, dir: 200 },
+  { key: "pool", title: "Courtyard pool", caption: "the heart of the house", ...v("pool"), x: 180, y: 160, dir: -90 },
+  { key: "garden", title: "Garden terrace", caption: "outdoor living", ...v("garden"), x: 180, y: 28, dir: 90 },
+  { key: "games", title: "Games room & bar", caption: "lower level", ...v("games"), x: 340, y: 230, dir: 180, level: "lower" },
+];
+
+const FEATURES: ReelItem[] = [
+  { title: "Signature architecture", text: "Clean white volumes, tall glass and terraces on both floors — a house you recognise from the road.", ...gi("side-elevation") },
+  { title: "Courtyard pool", text: "Water at the heart of the home, glass on every side, sun from morning to evening.", ...gi("courtyard-pool"), pos: "50% 60%" },
+  { title: "Terraced gardens", text: "Stepped lawns over the lower level, with space to play, sit and eat outside.", ...gi("terraced-lawns") },
+  { title: "Grand arrival", text: "A columned entrance and a stone path across the lawn to the door.", ...gi("arrival-approach"), pos: "50% 60%" },
+  { title: "Garden lounge", text: "Shade, planting and a lounge on the lawn beside the pool.", ...gi("lawn-terrace") },
+  { title: "Private garage", text: "A drive down to the lower level and covered parking out of sight.", ...gi("garden-front") },
+  { title: "Designed in detail", text: "Every line drawn first by hand — the plans you see are the plans that get built.", img: "/renders/story/sketch.webp", pos: "50% 55%" },
+];
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: { absolute: `${project.name} — ${brand.name}` },
+  description: `${project.name}, ${project.city}: a glass tower, villas and pine residences round a private lake. Explore every floor in 3D, compare plans and see live availability.`,
+  alternates: { canonical: "/" },
+};
+
+export default async function Home() {
+  const units = await getUnits();
+  const avail = units.filter((u) => u.status === "available");
+  const fromAll = Math.min(...avail.map((u) => u.price ?? Infinity));
+  const buildings = new Set(units.map((u) => u.building)).size;
+  const stats = project.nearby.slice(0, 3).map((n) => ({ value: String(n.minutes), label: `min to ${n.place.replace(/^the /i, "")}` }));
+
+  return (
+    <div className="min-h-screen bg-[#070a0b] font-sans text-white" data-home-v2>
+      <HomeNav />
+      <HomeHero
+        shots={HERO}
+        video={HERO_VIDEO}
+        kicker={`A project by ${brand.name} · ${project.city}`}
+        title={["Your place", "by the lake"]}
+        text={`${project.name}: courtyard-pool villas, a glass tower and pine residences round a private lake. Every home is shown in 3D before you visit.`}
+        stats={stats}
+        location={`${project.name}, ${project.city}`}
+      />
+
+      {/* statement */}
+      <section className="mx-auto grid max-w-[1680px] gap-10 px-5 py-24 sm:px-10 sm:py-32 lg:grid-cols-[1fr_1.2fr] lg:items-end">
+        <h2 className="font-display text-[clamp(30px,4vw,60px)] font-extralight uppercase leading-[1.05] tracking-[0.04em]">
+          Seen before
+          <br />
+          you visit
+        </h2>
+        <div>
+          <p className="max-w-[640px] text-[17px] leading-relaxed text-white/70">
+            Every home is on the 3D map with its real status and price. Filter, open the plan, walk the rooms — then call us about the one that fits.
+          </p>
+          <dl className="mt-10 grid grid-cols-2 gap-y-8 border-t border-white/10 pt-8 sm:grid-cols-4">
+            {[
+              [String(units.length), "Homes"],
+              [String(avail.length), "Available now"],
+              [String(buildings), "Buildings"],
+              project.showPrices && Number.isFinite(fromAll) ? [formatPriceShort(fromAll), "Starting from"] : ["3D", "Every floor"],
+            ].map(([val, k]) => (
+              <div key={k}>
+                <dd className="font-display text-[clamp(30px,3vw,46px)] font-extralight">{val}</dd>
+                <dt className="mt-1 text-[10px] uppercase tracking-[0.3em] text-white/45">{k}</dt>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <ApartmentFinder units={units} image={{ ...g("side-elevation"), pos: "60% 55%" }} showPrices={project.showPrices} />
+
+      <InteriorTour
+        name="The Signature Villa"
+        kicker="Inside the villa · walk the plan"
+        facts={[
+          { value: "6", label: "Bedrooms" },
+          { value: "7", label: "Baths" },
+          { value: "2", label: "Levels" },
+          { value: "1", label: "Courtyard pool" },
+        ]}
+        views={TOUR}
+      />
+
+      <FeatureReel title="Features" kicker="We give more" text="Everything around the homes is planned with them — water, trees, light and the way you arrive." items={FEATURES} />
+
+      {/* location */}
+      <section className="relative overflow-hidden py-24 sm:py-32">
+        <img src="/renders/villa/gallery/rear-terraces.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" style={{ objectPosition: "50% 60%" }} />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070a0b] via-[#070a0b]/40 to-[#070a0b]" />
+        <div className="relative mx-auto max-w-[1680px] px-5 sm:px-10">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.4em] text-white/60">Location</p>
+          <h2 className="mt-3 font-display text-[clamp(30px,4vw,60px)] font-extralight uppercase tracking-[0.04em]">For everyday life</h2>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {project.nearby.map((n) => (
+              <div key={n.place} className="flex min-h-[200px] flex-col justify-between rounded-2xl bg-black/35 p-6 ring-1 ring-white/10 backdrop-blur-xl">
+                <p className="font-display text-[54px] font-extralight leading-none">
+                  {n.minutes}
+                  <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.3em] text-white/50">min</span>
+                </p>
+                <div>
+                  <p className="text-[15px] font-medium uppercase tracking-[0.14em]">{n.place}</p>
+                  <p className="mt-1 text-[13px] text-white/60">{n.note}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* contact */}
+      <section id="contact" className="mx-auto grid max-w-[1680px] gap-12 px-5 py-24 sm:px-10 sm:py-32 lg:grid-cols-[1fr_520px] lg:items-center">
+        <div>
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.4em] text-white/60">Contact</p>
+          <h2 className="mt-3 font-display text-[clamp(34px,5vw,76px)] font-extralight uppercase leading-[1] tracking-[0.03em]">
+            Book a
+            <br />
+            private visit
+          </h2>
+          <p className="mt-6 max-w-[520px] text-[16px] leading-relaxed text-white/65">Tell us which home you liked — we call back the same day with the plan, the price and a time to see it.</p>
+          <div className="mt-8 flex flex-wrap gap-6 text-[14px] text-white/75">
+            <a href={`mailto:${brand.supportEmail}`} className="inline-flex items-center gap-2 hover:text-white">
+              <Mail className="h-4 w-4" /> {brand.supportEmail}
+            </a>
+            <span className="inline-flex items-center gap-2">
+              <MapPin className="h-4 w-4" /> {project.name}, {project.city}
+            </span>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[#f6f4ef] p-6 text-[#141412] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:p-8" data-home-contact>
+          <LeadForm source="home" />
+        </div>
+      </section>
+
+      {/* ───────────── footer ───────────── */}
+      <footer className="border-t border-white/10 bg-[#020607] px-5 pb-8 pt-16 sm:px-10">
+        <div className="mx-auto grid max-w-[1500px] gap-12 md:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <Wordmark />
+            <p className="mt-6 max-w-xs text-[14px] leading-relaxed text-white/55">{project.name} — {project.description}</p>
+          </div>
+          <div className="grid gap-2 text-[22px] font-light">
+            {[
+              ["Apartments", "#apartments"],
+              ["Inside the villa", "#interior"],
+              ["Features", "#features"],
+              ["Book a visit", "#contact"],
+              ["Client login", "/login"],
+            ].map(([t, h]) => (
+              <Link prefetch={false} key={h} href={h} className="w-fit text-white/80 hover:text-white">
+                {t}
+              </Link>
+            ))}
+          </div>
+          <div className="grid content-start gap-5 text-[14px] text-white/70">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Sales</p>
+              <a href={`mailto:${brand.supportEmail}`} className="mt-2 inline-flex items-center gap-2 hover:text-white">
+                <Mail className="h-4 w-4" /> {brand.supportEmail}
+              </a>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Site</p>
+              <p className="mt-2 inline-flex items-center gap-2">
+                <MapPin className="h-4 w-4" /> {project.name}, {project.city}
+              </p>
+            </div>
+          </div>
+        </div>
+        <p aria-hidden className="mx-auto mt-16 max-w-[1500px] select-none font-display text-[clamp(56px,16vw,260px)] font-extrabold uppercase leading-[0.8] tracking-[-0.04em] text-white/[0.07]">
+          {project.name.split(" ")[0]}
+        </p>
+        <div className="mx-auto mt-6 flex max-w-[1500px] flex-wrap justify-between gap-3 text-[12px] text-white/40">
+          <span>
+            © {new Date().getFullYear()} {brand.name}
+          </span>
+          <span>Images are 3D renders · prices and availability update live</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

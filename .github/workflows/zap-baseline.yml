@@ -1,0 +1,30 @@
+# P11 (day 3): OWASP ZAP baseline scan — a friendly "attacker" that crawls the staging site and reports weak spots.
+# Set the repository variable STAGING_URL (Settings → Secrets and variables → Actions → Variables), then run it from
+# Actions → "ZAP baseline scan" → Run workflow. It also runs every Sunday. Report: the run's Artifacts (zap-report).
+name: ZAP baseline scan
+on:
+  workflow_dispatch:
+    inputs:
+      target: { description: "URL to scan (default: STAGING_URL)", required: false }
+  schedule: [{ cron: "41 21 * * 6" }]
+permissions: { contents: read, issues: write }
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Target
+        id: t
+        run: |
+          T="${{ github.event.inputs.target }}"; [ -z "$T" ] && T="${{ vars.STAGING_URL }}"
+          if [ -z "$T" ]; then echo "No STAGING_URL set — skipping"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          echo "url=$T" >> "$GITHUB_OUTPUT"
+      - name: ZAP baseline
+        if: steps.t.outputs.skip != '1'
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ steps.t.outputs.url }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-a -j"
+          allow_issue_writing: false
+          artifact_name: zap-report

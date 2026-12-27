@@ -1,0 +1,55 @@
+{
+  "items": [
+    {
+      "code": "A.3.01",
+      "section": "A",
+      "floor": 3
+    },
+    {
+      "code": "A.3.02",
+      "section": "A",
+      "floor": 3
+    },
+    {
+      "code": "A.3.03",
+      "section": "A",
+      "floor": 3
+    },
+    {
+      "code": "A.3.04",
+      "section": "A",
+      "floor": 3
+    },
+    {
+      "code": "A.2.01",
+      "section": "A",
+      "floor": 2
+    },
+    {
+      "code": "A.2.02",
+      "section": "A",
+      "floor": 2
+    },
+    {
+      "code": "A.2.03",
+      "section": "A",
+      "floor": 2
+    },
+    {
+      "code": "A.2.04",
+      "section": "A",
+      "floor": 2
+    },
+    {
+      "code": "B.3.01",
+      "section": "B",
+      "floor": 3
+    },
+    {
+      "code": "B.3.02",
+      "section": "B",
+      "floor": 3
+    }
+  ],
+  "total": 10
+}

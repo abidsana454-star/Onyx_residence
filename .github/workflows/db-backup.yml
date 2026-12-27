@@ -1,0 +1,40 @@
+# Daily database backup (roadmap M1 day 124).
+# Needs the repository secret PROD_DATABASE_URL (GitHub → Settings → Secrets and variables → Actions).
+# Each night it saves a compressed pg_dump as a private workflow artifact kept for 14 days
+# (download: Actions → "Daily database backup" → a run → Artifacts). Neon's own restore history is the first line of defence;
+# this is the copy outside Neon.
+name: Daily database backup
+on:
+  schedule:
+    - cron: "17 21 * * *" # 02:17 Pakistan time
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secret
+        id: check
+        env:
+          URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "PROD_DATABASE_URL not set — skipping"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Install pg_dump 16
+        if: steps.check.outputs.skip != '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 || sudo apt-get install -y -qq postgresql-client
+      - name: Dump
+        if: steps.check.outputs.skip != '1'
+        env:
+          URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          f="onyx-db-$(date -u +%Y%m%d-%H%M).sql.gz"
+          pg_dump "$URL" --no-owner --no-privileges | gzip -9 > "$f"
+          ls -lh "$f"
+          echo "FILE=$f" >> "$GITHUB_ENV"
+      - name: Keep as artifact (14 days)
+        if: steps.check.outputs.skip != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 14

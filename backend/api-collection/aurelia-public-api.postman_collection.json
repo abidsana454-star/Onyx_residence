@@ -1,0 +1,372 @@
+{
+  "info": {
+    "name": "Aurelia Residences - Public API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the whole collection (Collection Runner / Bruno import) after `npm run db:seed` and `npm run dev`. Contract: backend/docs/api-contract.md"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "slug",
+      "value": "aurelia-residences"
+    },
+    {
+      "key": "unitId",
+      "value": "ar-u-A-1-01"
+    }
+  ],
+  "item": [
+    {
+      "name": "Project",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('has branding, sections, floors, views', () => { pm.expect(b.branding).to.be.an('object'); pm.expect(b.sections).to.be.an('array').that.is.not.empty; pm.expect(b.floors).to.be.an('array'); pm.expect(b.views).to.be.an('array'); });",
+              "pm.test('ETag present', () => pm.expect(pm.response.headers.get('ETag')).to.be.ok);",
+              "pm.test('fast (< 200 ms)', () => pm.expect(pm.response.responseTime).to.be.below(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "Units - first page",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('paginated', () => { pm.expect(b.items).to.be.an('array'); pm.expect(b.pagination.total).to.be.a('number'); });",
+              "if (b.items.length) pm.collectionVariables.set('unitId', b.items[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "Units - 2-3 rooms, available, by price desc",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('filters applied', () => b.items.forEach(i => { pm.expect([2,3]).to.include(i.rooms); pm.expect(i.status).to.eql('available'); }));",
+              "pm.test('sorted desc', () => { const p = b.items.map(i => i.price); for (let i = 1; i < p.length; i++) pm.expect(p[i-1]).to.be.at.least(p[i]); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units?rooms=2,3&status=available&sort=price:desc&pageSize=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units"
+          ],
+          "query": [
+            {
+              "key": "rooms",
+              "value": "2,3"
+            },
+            {
+              "key": "status",
+              "value": "available"
+            },
+            {
+              "key": "sort",
+              "value": "price:desc"
+            },
+            {
+              "key": "pageSize",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Units - area + price + section + floor",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('in ranges', () => b.items.forEach(i => { pm.expect(i.area).to.be.within(50, 100); pm.expect(i.price).to.be.within(300000, 1200000); pm.expect(['A','B']).to.include(i.section); pm.expect([1,2,3,4]).to.include(i.floor); }));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units?areaMin=50&areaMax=100&priceMin=300000&priceMax=1200000&section=A,B&floor=1,2,3,4",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units"
+          ],
+          "query": [
+            {
+              "key": "areaMin",
+              "value": "50"
+            },
+            {
+              "key": "areaMax",
+              "value": "100"
+            },
+            {
+              "key": "priceMin",
+              "value": "300000"
+            },
+            {
+              "key": "priceMax",
+              "value": "1200000"
+            },
+            {
+              "key": "section",
+              "value": "A,B"
+            },
+            {
+              "key": "floor",
+              "value": "1,2,3,4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Units - by type, page 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('page 2', () => pm.expect(b.pagination.page).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units?type=T2&page=2&pageSize=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units"
+          ],
+          "query": [
+            {
+              "key": "type",
+              "value": "T2"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "pageSize",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Units - invalid query (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const b = pm.response.json();",
+              "pm.test('error details', () => pm.expect(b.error.details[0].param).to.eql('areaMin'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units?areaMin=abc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units"
+          ],
+          "query": [
+            {
+              "key": "areaMin",
+              "value": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unit detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('has type, plans, section, floor, masks', () => { pm.expect(b.section.name).to.be.a('string'); pm.expect(b.floor).to.be.a('number'); pm.expect(b.plans).to.be.an('array'); pm.expect(b.masks).to.be.an('object'); });",
+              "pm.test('fast (< 200 ms)', () => pm.expect(pm.response.responseTime).to.be.below(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units/{{unitId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units",
+            "{{unitId}}"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "Unit detail - not found (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{slug}}/units/does-not-exist",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{slug}}",
+            "units",
+            "does-not-exist"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "Project - not found (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/projects/does-not-exist",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "does-not-exist"
+          ],
+          "query": []
+        }
+      }
+    }
+  ]
+}

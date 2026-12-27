@@ -1,0 +1,1440 @@
+{
+  "_note": "All text of the Onyx Renders website lives here. Edit freely. Hero headline/subtitle and stats are a first draft — change them here. {{homes}}, {{available}}, {{buildings}} are filled from the sample project's live data. Features (step 2) are added to nav when that section is built.",
+  "brand": "Onyx Renders",
+  "nav": [
+    {
+      "id": "home",
+      "label": "Home"
+    },
+    {
+      "id": "inside",
+      "label": "Inside"
+    },
+    {
+      "id": "amenities",
+      "label": "Amenities"
+    },
+    {
+      "id": "explore",
+      "label": "Homes"
+    },
+    {
+      "id": "plans",
+      "label": "Payment"
+    },
+    {
+      "id": "location",
+      "label": "Location"
+    },
+    {
+      "id": "contact",
+      "label": "Contact"
+    }
+  ],
+  "hero": {
+    "kicker": "Onyx Tower · sample project by Onyx Renders",
+    "headline": [
+      "See it real",
+      "before it's built"
+    ],
+    "subtitle": "Photoreal renders and walk-through interiors made from the architect's 3D model — so buyers fall in love before the first brick.",
+    "cta": "Step inside",
+    "video": "/films/hero.mp4",
+    "poster": "/films/hero-poster.jpg",
+    "mobileImage": "/films/hero-mobile.jpg",
+    "secondaryCta": "Find a home",
+    "day": "/renders/onyx-tower/tower-day.jpg",
+    "dusk": "/renders/onyx-tower/tower-dusk.jpg"
+  },
+  "stats": [
+    {
+      "icon": "building",
+      "value": "{{homes}}",
+      "label": "homes in the sample project"
+    },
+    {
+      "icon": "rotate",
+      "value": "360°",
+      "label": "every building, every angle"
+    },
+    {
+      "icon": "pulse",
+      "value": "Live",
+      "label": "prices and availability"
+    }
+  ],
+  "explorer": {
+    "title": "Explore a sample project",
+    "subtitle": "Onyx Residences — our demo project. Filter, pick a home, open its plan and brochure.",
+    "itemNoun": "home",
+    "projectSlug": "aurelia-residences"
+  },
+  "contact": {
+    "title": "Let's build yours",
+    "text": "Tell us about your project — we reply the same day.",
+    "whatsapp": "923029855623",
+    "whatsappText": "Hi Onyx Renders, I'd like a 3D experience for my project.",
+    "email": "",
+    "city": "Lahore, Pakistan",
+    "mapQuery": "Lahore, Pakistan",
+    "owner": "Ar. Awais Khalid",
+    "phone": "+92 302 9855623"
+  },
+  "beforeAfter": {
+    "title": "From empty plot to finished project",
+    "subtitle": "Drag the line. Same camera, same site — this is what buyers see before anything is built.",
+    "pairs": [
+      {
+        "label": "Plot → finished",
+        "before": "/films/before-after/empty",
+        "after": "/films/before-after/full",
+        "beforeLabel": "Plot today",
+        "afterLabel": "Finished in 3D"
+      },
+      {
+        "label": "Study model → finished",
+        "before": "/films/before-after/clay",
+        "after": "/films/before-after/full",
+        "beforeLabel": "Study model",
+        "afterLabel": "Finished in 3D"
+      },
+      {
+        "label": "Plot → study model",
+        "before": "/films/before-after/empty",
+        "after": "/films/before-after/clay",
+        "beforeLabel": "Plot today",
+        "afterLabel": "Study model"
+      }
+    ]
+  },
+  "inside": {
+    "kicker": "Floor 29 · 3-room apartment",
+    "title": "Step inside",
+    "text": "Walk from the living room to the kitchen and into the bedroom. Drag to look around, tap the arrows to move — every room is rendered with real light.",
+    "note": "Interior design and furniture are a suggestion. Rendered with Blender Cycles from our 3D model. Furniture models: Khronos glTF Sample Assets (CC-BY 4.0).",
+    "rooms": [
+      {
+        "id": "living",
+        "name": "Living room",
+        "still": "/renders/onyx-tower/int-living.jpg",
+        "pano": "/tours/onyx-tower/living.jpg",
+        "startYaw": 135,
+        "links": [
+          {
+            "to": "kitchen",
+            "yaw": -138,
+            "pitch": -30
+          },
+          {
+            "to": "bedroom",
+            "yaw": -32,
+            "pitch": -18
+          }
+        ]
+      },
+      {
+        "id": "kitchen",
+        "name": "Kitchen & dining",
+        "still": "/renders/onyx-tower/int-kitchen.jpg",
+        "pano": "/tours/onyx-tower/kitchen.jpg",
+        "startYaw": -110,
+        "links": [
+          {
+            "to": "living",
+            "yaw": 42,
+            "pitch": -30
+          },
+          {
+            "to": "bedroom",
+            "yaw": 0,
+            "pitch": -18
+          }
+        ]
+      },
+      {
+        "id": "bedroom",
+        "name": "Bedroom",
+        "still": "/renders/onyx-tower/int-bedroom.jpg",
+        "pano": "/tours/onyx-tower/bedroom.jpg",
+        "startYaw": -80,
+        "links": [
+          {
+            "to": "living",
+            "yaw": -124,
+            "pitch": -18
+          }
+        ]
+      }
+    ]
+  },
+  "amenities": {
+    "kicker": "Life at Onyx Tower",
+    "title": [
+      "Everything,",
+      "one lift away"
+    ],
+    "text": "A double-height lobby, an infinity pool above the city and a sky lounge for evenings — rendered from the same model the architect builds from.",
+    "items": [
+      {
+        "name": "Infinity pool",
+        "text": "Level 30 · a 16 m pool with loungers and the whole city at golden hour.",
+        "image": "/renders/onyx-tower/am-pool.jpg"
+      },
+      {
+        "name": "Grand lobby",
+        "text": "Seven-metre ceiling, marble floor, a concierge desk and a quiet lounge.",
+        "image": "/renders/onyx-tower/am-lobby.jpg"
+      },
+      {
+        "name": "Sky lounge",
+        "text": "Fire pit, string lights and sofas under a pergola — made for evenings.",
+        "image": "/renders/onyx-tower/am-lounge.jpg"
+      }
+    ],
+    "features": [
+      {
+        "icon": "gym",
+        "label": "Fitness studio"
+      },
+      {
+        "icon": "kids",
+        "label": "Kids' play area"
+      },
+      {
+        "icon": "security",
+        "label": "24/7 security"
+      },
+      {
+        "icon": "parking",
+        "label": "Basement parking"
+      },
+      {
+        "icon": "concierge",
+        "label": "Concierge"
+      },
+      {
+        "icon": "power",
+        "label": "Full power backup"
+      },
+      {
+        "icon": "wifi",
+        "label": "Fibre internet"
+      },
+      {
+        "icon": "pool",
+        "label": "Rooftop pool"
+      }
+    ]
+  },
+  "plan": {
+    "kicker": "Payment plan",
+    "title": [
+      "Own it in",
+      "easy steps"
+    ],
+    "text": "Choose a home, your down payment and how many years you want — see the monthly instalment straight away.",
+    "note": "Illustrative figures for the sample project. Our sales team sends the final plan with the booking form.",
+    "currency": "PKR",
+    "possessionPct": 10,
+    "homes": [
+      {
+        "name": "1 Bed",
+        "size": "780 sq ft",
+        "price": 18500000
+      },
+      {
+        "name": "2 Bed",
+        "size": "1,250 sq ft",
+        "price": 29500000
+      },
+      {
+        "name": "3 Bed",
+        "size": "1,850 sq ft",
+        "price": 42000000
+      },
+      {
+        "name": "Penthouse",
+        "size": "3,600 sq ft",
+        "price": 95000000
+      }
+    ]
+  },
+  "location": {
+    "kicker": "Location",
+    "title": [
+      "Close to",
+      "everything"
+    ],
+    "text": "Schools, hospitals, shopping and the motorway within minutes. Hover a place to see the route on the map.",
+    "address": "Onyx Tower · Lahore",
+    "mapQuery": "Lahore, Pakistan",
+    "places": [
+      {
+        "name": "International school",
+        "type": "school",
+        "minutes": 4,
+        "km": 1.6,
+        "bearing": 40
+      },
+      {
+        "name": "General hospital",
+        "type": "hospital",
+        "minutes": 7,
+        "km": 3.2,
+        "bearing": 130
+      },
+      {
+        "name": "Shopping mall",
+        "type": "mall",
+        "minutes": 6,
+        "km": 2.8,
+        "bearing": 250
+      },
+      {
+        "name": "City park",
+        "type": "park",
+        "minutes": 3,
+        "km": 1.1,
+        "bearing": 320
+      },
+      {
+        "name": "Restaurants & cafés",
+        "type": "food",
+        "minutes": 5,
+        "km": 2.0,
+        "bearing": 200
+      },
+      {
+        "name": "Motorway link",
+        "type": "road",
+        "minutes": 12,
+        "km": 7.5,
+        "bearing": 80
+      },
+      {
+        "name": "Airport",
+        "type": "airport",
+        "minutes": 25,
+        "km": 18,
+        "bearing": 160
+      }
+    ]
+  },
+  "v6": {
+    "nav": [
+      {
+        "id": "home",
+        "label": "Home"
+      },
+      {
+        "id": "work",
+        "label": "Renders"
+      },
+      {
+        "id": "process",
+        "label": "Our process"
+      },
+      {
+        "id": "services",
+        "label": "Services"
+      },
+      {
+        "id": "inside",
+        "label": "Client area"
+      },
+      {
+        "id": "pricing",
+        "label": "Pricing"
+      },
+      {
+        "id": "visit",
+        "label": "Contact"
+      }
+    ],
+    "hero": {
+      "kicker": "Onyx Renders LLC · architect-led 3D visualisation studio",
+      "headline": [
+        "Walk through it",
+        "before it's built"
+      ],
+      "subtitle": "Photoreal renders, walk-through films and 360° tours made from your architect's drawings — so buyers can visit a home that doesn't exist yet.",
+      "cta": "Start a project",
+      "secondaryCta": "See our work",
+      "video": "/films/walk.mp4",
+      "poster": "/films/walk-poster.jpg",
+      "chapters": [
+        {
+          "at": 0,
+          "label": "Arrival"
+        },
+        {
+          "at": 3.4,
+          "label": "Lobby"
+        },
+        {
+          "at": 6.8,
+          "label": "Floor 29 apartment"
+        }
+      ],
+      "frames": {
+        "base": "/films/walk-seq",
+        "count": 252,
+        "ext": "webp",
+        "from": 0.05,
+        "to": 0.8
+      },
+      "stills": {
+        "pool": "/renders/onyx-tower/am-pool.jpg",
+        "dusk": "/renders/onyx-tower/tower-dusk.jpg"
+      },
+      "stages": [
+        {
+          "from": 0,
+          "to": 0.144,
+          "kicker": "01 · Arrival",
+          "title": "Private arrival",
+          "level": "G"
+        },
+        {
+          "from": 0.144,
+          "to": 0.237,
+          "kicker": "02 · Lobby",
+          "title": "Seven-metre lobby",
+          "level": "G"
+        },
+        {
+          "from": 0.237,
+          "to": 0.638,
+          "kicker": "03 · Residences",
+          "title": "Every floor, every home",
+          "level": "",
+          "rise": true
+        },
+        {
+          "from": 0.638,
+          "to": 0.8,
+          "kicker": "04 · Floor 29",
+          "title": "Walk into the home",
+          "level": "29"
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "kicker": "05 · Amenities",
+          "title": "Infinity pool",
+          "level": "30"
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "kicker": "06 · Skyline",
+          "title": "Onyx Tower at dusk",
+          "level": "31"
+        }
+      ],
+      "finale": {
+        "headline": [
+          "Live above",
+          "the ordinary."
+        ],
+        "text": "Every frame you just walked through is a render — made by Onyx Renders from drawings, before a single brick was laid."
+      },
+      "rise": {
+        "fromFrame": 96,
+        "toFrame": 167,
+        "z0": 3,
+        "z1": 74,
+        "floorHeight": 3.1
+      },
+      "diveWidth": 0.065,
+      "dives": [
+        {
+          "atFrame": 115,
+          "start": 0.2745,
+          "level": 5,
+          "image": "/renders/onyx-tower/floors/l05.jpg",
+          "title": "One-bedroom · light oak",
+          "facts": [
+            "68 m²",
+            "1 bedroom",
+            "City view"
+          ]
+        },
+        {
+          "atFrame": 129,
+          "start": 0.3668,
+          "level": 11,
+          "image": "/renders/onyx-tower/floors/l12.jpg",
+          "title": "Two-bedroom · smoked oak",
+          "facts": [
+            "120 m²",
+            "2 bedrooms",
+            "Chef's kitchen"
+          ]
+        },
+        {
+          "atFrame": 141,
+          "start": 0.4553,
+          "level": 17,
+          "image": "/renders/onyx-tower/floors/l19.jpg",
+          "title": "Three-bedroom family home",
+          "facts": [
+            "165 m²",
+            "3 bedrooms",
+            "Master suite"
+          ]
+        },
+        {
+          "atFrame": 159,
+          "start": 0.5554,
+          "level": 23,
+          "image": "/renders/onyx-tower/floors/l26.jpg",
+          "title": "Sky residence at dusk",
+          "facts": [
+            "245 m²",
+            "4 bedrooms",
+            "Panoramic glass"
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "stage": 0,
+          "x": 56,
+          "y": 58,
+          "label": "24/7 VALET"
+        },
+        {
+          "stage": 0,
+          "x": 16,
+          "y": 66,
+          "label": "LANDSCAPED PLAZA"
+        },
+        {
+          "stage": 1,
+          "x": 66,
+          "y": 50,
+          "label": "CONCIERGE"
+        },
+        {
+          "stage": 1,
+          "x": 38,
+          "y": 20,
+          "label": "7 M CEILING"
+        },
+        {
+          "stage": 3,
+          "x": 12,
+          "y": 36,
+          "label": "FLOOR-TO-CEILING GLASS"
+        },
+        {
+          "stage": 3,
+          "x": 58,
+          "y": 60,
+          "label": "96 M² · 2 BEDROOMS"
+        },
+        {
+          "stage": 4,
+          "x": 38,
+          "y": 56,
+          "label": "16 M INFINITY POOL"
+        }
+      ],
+      "times": [
+        "10:00",
+        "13:00",
+        "16:00",
+        "19:00",
+        "21:00 · DUSK"
+      ]
+    },
+    "logos": {
+      "title": "Trusted by developers, architects and builders",
+      "items": [
+        {
+          "name": "Atelier 1326",
+          "src": "/logos/clients/atelier-1326.png"
+        },
+        {
+          "name": "WBC Incorporated",
+          "src": "/logos/clients/wbc.png"
+        },
+        {
+          "name": "Metrolina Builders",
+          "src": "/logos/clients/metrolina.png"
+        },
+        {
+          "name": "Dynamic Innovations",
+          "src": "/logos/clients/dynamic-innovations.png"
+        },
+        {
+          "name": "L.is.a Luxury Collection",
+          "src": "/logos/clients/lisa-luxury.png"
+        },
+        {
+          "name": "Suny Solar",
+          "src": "/logos/clients/suny-solar.png"
+        },
+        {
+          "name": "VisioPlan",
+          "src": "/logos/clients/visioplan.png"
+        },
+        {
+          "name": "Shade Sails Canada",
+          "src": "/logos/clients/shade-sails.png"
+        },
+        {
+          "name": "Constructive Design Group",
+          "src": "/logos/clients/constructive-design.png"
+        },
+        {
+          "name": "Falcon Building Group",
+          "src": "/logos/clients/falcon.png"
+        },
+        {
+          "name": "Alex Kravetz Design",
+          "src": "/logos/clients/akd.png"
+        },
+        {
+          "name": "Tarrytown Turf",
+          "src": "/logos/clients/tarrytown.png"
+        },
+        {
+          "name": "Nevo Lending",
+          "src": "/logos/clients/nevo.png"
+        },
+        {
+          "name": "No Limit Rope Services",
+          "src": "/logos/clients/no-limit.png"
+        }
+      ]
+    },
+    "process": {
+      "kicker": "From pencil to photoreal",
+      "title": [
+        "Your sketch.",
+        "Our render."
+      ],
+      "text": "Send us a hand sketch, CAD drawings or a SketchUp model. We build it in 3D, light it like the real world and hand back pictures and films your buyers believe.",
+      "video": "/films/sketch-to-render.mp4",
+      "poster": "/films/sketch-to-render-sketch.jpg",
+      "steps": [
+        {
+          "at": 0,
+          "title": "Sketch & drawings",
+          "text": "Plans, elevations or a pencil sketch — whatever you have."
+        },
+        {
+          "at": 3.6,
+          "title": "3D model",
+          "text": "We model every floor, façade and room to scale."
+        },
+        {
+          "at": 5.2,
+          "title": "Photoreal render",
+          "text": "Real materials, sun, sky and furniture — ready for marketing."
+        }
+      ]
+    },
+    "services": {
+      "kicker": "What we do",
+      "title": [
+        "2D, 3D and renders,",
+        "under one roof"
+      ],
+      "items": [
+        {
+          "icon": "pencil",
+          "title": "2D drafting in AutoCAD",
+          "text": "Floor plans, elevations, sections and construction drawings — clean, layered and to scale.",
+          "points": [
+            "AutoCAD & PDF sets",
+            "Permit-ready drawings",
+            "As-built & CAD conversion"
+          ],
+          "art": "drafting",
+          "image": "/renders/portfolio/lines/house-front.webp"
+        },
+        {
+          "icon": "cube",
+          "title": "3D modeling",
+          "text": "Accurate architectural models from your plans or sketches, ready for rendering or coordination.",
+          "points": [
+            "SketchUp, 3ds Max, Revit",
+            "Organised layers & components",
+            "Furniture & site models"
+          ],
+          "art": "modeling",
+          "image": "/renders/portfolio/lines/manor-model.webp"
+        },
+        {
+          "icon": "building",
+          "title": "Exterior rendering",
+          "text": "Photoreal day, dusk and aerial views with landscape and real surroundings.",
+          "points": [
+            "4K stills",
+            "Landscape visualisation",
+            "Day & evening light"
+          ],
+          "art": "exterior",
+          "image": "/renders/onyx-tower/tower-day.jpg"
+        },
+        {
+          "icon": "sofa",
+          "title": "Interior rendering",
+          "text": "Furnished rooms with real materials, lighting and the view from the window.",
+          "points": [
+            "Living, kitchen, bedroom, office",
+            "Material & colour options",
+            "Matches your spec sheet"
+          ],
+          "art": "interior",
+          "image": "/renders/onyx-tower/int-living.jpg"
+        },
+        {
+          "icon": "film",
+          "title": "Architectural animation",
+          "text": "Walk-through and fly-around films that take buyers from the street into the home.",
+          "points": [
+            "15–90 seconds",
+            "Music & titles",
+            "Social cut-downs"
+          ],
+          "art": "animation"
+        },
+        {
+          "icon": "orbit",
+          "title": "360° panoramas",
+          "text": "Panoramic renders buyers can look around in and step from room to room.",
+          "points": [
+            "Works on phone & VR",
+            "Door arrows",
+            "Embed on any website"
+          ],
+          "art": "panorama"
+        }
+      ],
+      "intro": "One team takes a project from the first CAD line to the final picture, so nothing gets lost between drafting, modeling and rendering."
+    },
+    "work": {
+      "kicker": "Selected work",
+      "title": [
+        "Real projects,",
+        "rendered by us"
+      ],
+      "note": "Selected renders by Onyx Renders.",
+      "tabs": [
+        {
+          "id": "portfolio",
+          "label": "Portfolio",
+          "items": [
+            {
+              "src": "/renders/portfolio/house-front.jpg",
+              "title": "Family home · front elevation",
+              "w": 835,
+              "h": 602
+            },
+            {
+              "src": "/renders/portfolio/villa-pool.jpg",
+              "title": "Villa · pool terrace",
+              "w": 961,
+              "h": 587
+            },
+            {
+              "src": "/renders/onyx-tower/am-lounge.jpg",
+              "title": "Rooftop lounge · dusk",
+              "w": 1600,
+              "h": 1000
+            },
+            {
+              "src": "/renders/portfolio/masterplan-aerial.jpg",
+              "title": "Waterfront masterplan · aerial",
+              "w": 1080,
+              "h": 604
+            },
+            {
+              "src": "/renders/portfolio/city-street.jpg",
+              "title": "City street · night",
+              "w": 1054,
+              "h": 1425
+            }
+          ]
+        }
+      ]
+    },
+    "visit": {
+      "kicker": "Contact",
+      "title": [
+        "Come and see",
+        "your project in 3D"
+      ],
+      "address": "Onyx Renders · Lahore, Pakistan",
+      "hours": "Mon – Sat · 10:00 – 19:00",
+      "mapQuery": "Lahore, Pakistan"
+    },
+    "pricing": {
+      "kicker": "Pricing",
+      "title": [
+        "Simple packages,",
+        "clear prices"
+      ],
+      "note": "Prices in Pakistani rupees (switch to US dollars above). Final quote after we see your drawings.",
+      "usdRate": 280,
+      "plans": [
+        {
+          "name": "Stills",
+          "price": 35000,
+          "unit": "per image, from",
+          "text": "For brochures, hoardings and social posts.",
+          "features": [
+            "1 interior view (exterior from Rs 50,000)",
+            "4K resolution",
+            "2 rounds of changes",
+            "Delivery in 5 days"
+          ],
+          "cta": "Order renders"
+        },
+        {
+          "name": "Launch",
+          "price": 450000,
+          "unit": "per project",
+          "featured": true,
+          "text": "Everything to launch an off-plan project.",
+          "features": [
+            "6 exterior + 4 interior renders",
+            "30-second walk-through film",
+            "360° tour of a sample home",
+            "Sketch-to-render video",
+            "Delivery in 3 weeks"
+          ],
+          "cta": "Start my launch"
+        },
+        {
+          "name": "Developer",
+          "price": null,
+          "unit": "custom",
+          "text": "For developers with several buildings and live sales.",
+          "features": [
+            "Everything in Launch",
+            "Sales website with unit explorer",
+            "Private client pages",
+            "Monthly new renders",
+            "Priority support"
+          ],
+          "cta": "Talk to us"
+        }
+      ],
+      "calculator": {
+        "interior": 35000,
+        "exterior": 50000,
+        "aerial": 95000,
+        "drafting": 15000,
+        "model": 30000,
+        "filmPerSecond": 4200,
+        "pano": 42000,
+        "rush": 0.3,
+        "volume": [
+          {
+            "from": 5,
+            "off": 0.1
+          },
+          {
+            "from": 10,
+            "off": 0.15
+          }
+        ]
+      }
+    },
+    "footer": {
+      "cta": [
+        "Your drawing.",
+        "Our render."
+      ],
+      "tagline": "Architectural visualisation for real estate — Lahore, Pakistan."
+    },
+    "trust": {
+      "headline": [
+        "Every building starts as a line on paper.",
+        "We make yours look finished",
+        "before a single brick is laid."
+      ],
+      "clients": 156,
+      "logosTitle": "Some of the teams we draw and render for",
+      "stats": [
+        {
+          "value": "1000+",
+          "label": "Projects completed"
+        },
+        {
+          "value": "156",
+          "label": "Clients won"
+        },
+        {
+          "value": "98%",
+          "label": "Client retention",
+          "ring": 98
+        },
+        {
+          "value": "200+",
+          "label": "Testimonials"
+        }
+      ]
+    },
+    "studioHero": {
+      "kicker": "How a project moves through our studio",
+      "headline": [
+        "From drawing",
+        "to reality."
+      ],
+      "subtitle": "Send us plans, a sketch or a CAD file. We draft it in 2D, build it in 3D and hand back renders that look like photographs of a finished building.",
+      "cta": "Book a demo",
+      "secondaryCta": "See the work",
+      "steps": [
+        {
+          "title": "2D drawing",
+          "text": "AutoCAD plans, elevations, sections"
+        },
+        {
+          "title": "3D model",
+          "text": "Every wall, window and stair to scale"
+        },
+        {
+          "title": "Photoreal render",
+          "text": "Real materials, light and landscape"
+        }
+      ],
+      "slides": [
+        {
+          "title": "Arched villa · infinity pool",
+          "drawing": "/renders/portfolio/lines/arch-villa.webp",
+          "render": "/renders/portfolio/lines/arch-villa-render.webp"
+        },
+        {
+          "title": "Contemporary manor · landscape",
+          "drawing": "/renders/portfolio/lines/manor.webp",
+          "render": "/renders/portfolio/lines/manor-render.webp"
+        },
+        {
+          "title": "Two-storey villa · garden",
+          "drawing": "/renders/portfolio/lines/villa-garden.webp",
+          "render": "/renders/portfolio/lines/villa-garden-render.webp"
+        }
+      ]
+    },
+    "productHero": {
+      "kicker": "Onyx Renders — renders and a sales platform for real estate",
+      "headline": [
+        "Sell homes",
+        "before they're built."
+      ],
+      "subtitle": "We turn your drawings into photoreal renders and a live 3D sales platform: buyers explore the building and pick a home, your team sees every reservation the moment it happens.",
+      "cta": "Book a demo",
+      "login": "Client login",
+      "proof": [
+        "156 clients worldwide",
+        "1000+ projects",
+        "98% come back"
+      ],
+      "backdrop": "/renders/portfolio/arch-villa.jpg",
+      "tabs": [
+        "Masterplan",
+        "Dashboard",
+        "Floor plans",
+        "3D model"
+      ],
+      "scenes": [
+        {
+          "image": "/product/masterplan.jpg",
+          "url": "app.onyxrenders.com/masterplan",
+          "tab": 0,
+          "note": "673 homes, live. Every card shows its status and price.",
+          "noteAt": [
+            60,
+            58
+          ]
+        },
+        {
+          "image": "/product/plans.jpg",
+          "url": "app.onyxrenders.com/floor-plans",
+          "tab": 2,
+          "note": "Pick a floor and see every flat on it.",
+          "noteAt": [
+            45,
+            30
+          ]
+        },
+        {
+          "image": "/product/dashboard.jpg",
+          "url": "app.onyxrenders.com/dashboard",
+          "tab": 1,
+          "note": "44% sold — the sales team sees it as it happens.",
+          "noteAt": [
+            52,
+            42
+          ]
+        },
+        {
+          "image": "/product/model.jpg",
+          "url": "app.onyxrenders.com/3d-model",
+          "tab": 3,
+          "note": "Walk the whole site in 3D, by day or by night.",
+          "noteAt": [
+            44,
+            22
+          ]
+        }
+      ]
+    },
+    "demo": {
+      "kicker": "Try it",
+      "title": [
+        "Pick a home,",
+        "the way your buyers will"
+      ],
+      "text": "This is a working sample of the explorer your buyers get. Filter by rooms, tap a home to see its card, and watch homes get reserved while you look."
+    },
+    "features": {
+      "kicker": "After login",
+      "title": [
+        "One platform for buyers, sales and admin"
+      ],
+      "items": [
+        {
+          "title": "3D masterplan",
+          "text": "The whole project in 3D with every home listed beside it. Filters for rooms, floor, area and price.",
+          "who": "buyers and sales",
+          "image": "/product/masterplan.jpg",
+          "points": [
+            "Day and night",
+            "Filters",
+            "Favourites",
+            "Share a link"
+          ]
+        },
+        {
+          "title": "Floor plans",
+          "text": "Choose a building and a floor; every flat shows its status, size and price, and opens its own page.",
+          "who": "buyers",
+          "image": "/product/plans.jpg",
+          "points": [
+            "Live status",
+            "Plan per floor",
+            "Unit pages"
+          ]
+        },
+        {
+          "title": "3D site model",
+          "text": "Walk the site from any angle with surroundings and camera views set up by our team.",
+          "who": "buyers",
+          "image": "/product/model.jpg",
+          "points": [
+            "Camera angles",
+            "Surroundings",
+            "Day and night light"
+          ]
+        },
+        {
+          "title": "Sales dashboard",
+          "text": "Availability, sales progress, average price per square foot and stock per building in one view.",
+          "who": "developers and sales managers",
+          "image": "/product/dashboard.jpg",
+          "points": [
+            "Live numbers",
+            "Per building",
+            "Price range"
+          ]
+        },
+        {
+          "title": "Admin panel",
+          "text": "Change prices and status, import from Excel, manage leads, your team and your project's branding.",
+          "who": "your team",
+          "image": "/product/admin.jpg",
+          "points": [
+            "Excel import",
+            "Leads inbox",
+            "Team and roles",
+            "Audit log"
+          ]
+        },
+        {
+          "title": "Homes list",
+          "text": "A public page of every home with its status and price — always in step with the admin panel.",
+          "who": "buyers",
+          "image": "/product/units.jpg",
+          "points": [
+            "Always up to date",
+            "Search",
+            "Brochure PDF"
+          ]
+        }
+      ]
+    },
+    "how": {
+      "kicker": "From the first drawing to launch day",
+      "title": [
+        "How a project goes live"
+      ],
+      "steps": [
+        {
+          "title": "Send your drawings",
+          "text": "Plans, elevations or a CAD file — whatever you have. We agree the views, rooms and materials with you.",
+          "time": "Day 1"
+        },
+        {
+          "title": "We build it in 3D",
+          "text": "Our team models the project, renders the pictures and films, and sets up your buildings, floors and homes.",
+          "time": "About 3 weeks"
+        },
+        {
+          "title": "Go live and sell",
+          "text": "Buyers get one link to explore; your team logs in to update prices and status and follow every lead.",
+          "time": "Launch day"
+        }
+      ]
+    },
+    "locked": {
+      "kicker": "Behind the login",
+      "title": [
+        "Your project is",
+        "waiting inside."
+      ],
+      "text": "Every client gets a private space for their project. We keep it off the public page — log in to open it, or book a demo and we will walk you through it.",
+      "login": "Client login",
+      "demo": "Book a demo",
+      "tiles": [
+        {
+          "title": "3D explorer",
+          "text": "The whole project in 3D, every home listed beside it.",
+          "art": "explorer"
+        },
+        {
+          "title": "Live availability",
+          "text": "Available, reserved and sold — updated the moment it changes.",
+          "art": "availability"
+        },
+        {
+          "title": "Floor plans",
+          "text": "Pick a building and a floor, open any home.",
+          "art": "plans"
+        },
+        {
+          "title": "360° tours",
+          "text": "Look around every room and step from one to the next.",
+          "art": "tours"
+        },
+        {
+          "title": "Renders and films",
+          "text": "All your pictures and walk-throughs in one place.",
+          "art": "films"
+        },
+        {
+          "title": "Sales dashboard",
+          "text": "Your team's numbers, per building, in real time.",
+          "art": "dashboard"
+        }
+      ]
+    },
+    "walk": {
+      "kicker": "Onyx Tower, our demo project",
+      "headline": [
+        "Step inside",
+        "Onyx Renders"
+      ],
+      "subtitle": "Scroll to walk in from the street, ride up the facade and look into a home on every floor. Every frame is our render.",
+      "cta": "Start a project",
+      "secondaryCta": "View our renders",
+      "video": "/films/walk.mp4",
+      "poster": "/films/walk-poster.jpg",
+      "chapters": [
+        {
+          "at": 0,
+          "label": "Arrival"
+        },
+        {
+          "at": 3.4,
+          "label": "Lobby"
+        },
+        {
+          "at": 6.8,
+          "label": "Floor 29 apartment"
+        }
+      ],
+      "frames": {
+        "base": "/films/walk-seq",
+        "count": 252,
+        "ext": "webp",
+        "from": 0.05,
+        "to": 0.8
+      },
+      "stills": {
+        "pool": "/renders/onyx-tower/am-pool.jpg",
+        "dusk": "/renders/onyx-tower/tower-dusk.jpg"
+      },
+      "stages": [
+        {
+          "from": 0,
+          "to": 0.144,
+          "kicker": "01 · Arrival",
+          "title": "Private arrival",
+          "level": "G"
+        },
+        {
+          "from": 0.144,
+          "to": 0.237,
+          "kicker": "02 · Lobby",
+          "title": "Seven-metre lobby",
+          "level": "G"
+        },
+        {
+          "from": 0.237,
+          "to": 0.638,
+          "kicker": "03 · Residences",
+          "title": "Every floor, every home",
+          "level": "",
+          "rise": true
+        },
+        {
+          "from": 0.638,
+          "to": 0.8,
+          "kicker": "04 · Floor 29",
+          "title": "Walk into the home",
+          "level": "29"
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "kicker": "05 · Amenities",
+          "title": "Infinity pool",
+          "level": "30"
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "kicker": "06 · Skyline",
+          "title": "Onyx Tower at dusk",
+          "level": "31"
+        }
+      ],
+      "finale": {
+        "headline": [
+          "Live above",
+          "the ordinary."
+        ],
+        "text": "Every frame you just walked through is a render — made by Onyx Renders from drawings, before a single brick was laid."
+      },
+      "rise": {
+        "fromFrame": 96,
+        "toFrame": 167,
+        "z0": 3,
+        "z1": 74,
+        "floorHeight": 3.1
+      },
+      "diveWidth": 0.065,
+      "dives": [
+        {
+          "atFrame": 115,
+          "start": 0.2745,
+          "level": 5,
+          "image": "/renders/onyx-tower/floors/l05.jpg",
+          "title": "One-bedroom · light oak",
+          "facts": [
+            "68 m²",
+            "1 bedroom",
+            "City view"
+          ]
+        },
+        {
+          "atFrame": 129,
+          "start": 0.3668,
+          "level": 11,
+          "image": "/renders/onyx-tower/floors/l12.jpg",
+          "title": "Two-bedroom · smoked oak",
+          "facts": [
+            "120 m²",
+            "2 bedrooms",
+            "Chef's kitchen"
+          ]
+        },
+        {
+          "atFrame": 141,
+          "start": 0.4553,
+          "level": 17,
+          "image": "/renders/onyx-tower/floors/l19.jpg",
+          "title": "Three-bedroom family home",
+          "facts": [
+            "165 m²",
+            "3 bedrooms",
+            "Master suite"
+          ]
+        },
+        {
+          "atFrame": 159,
+          "start": 0.5554,
+          "level": 23,
+          "image": "/renders/onyx-tower/floors/l26.jpg",
+          "title": "Sky residence at dusk",
+          "facts": [
+            "245 m²",
+            "4 bedrooms",
+            "Panoramic glass"
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "stage": 0,
+          "x": 56,
+          "y": 58,
+          "label": "24/7 valet"
+        },
+        {
+          "stage": 0,
+          "x": 16,
+          "y": 66,
+          "label": "Landscaped plaza"
+        },
+        {
+          "stage": 1,
+          "x": 66,
+          "y": 50,
+          "label": "Concierge"
+        },
+        {
+          "stage": 1,
+          "x": 38,
+          "y": 20,
+          "label": "7 m ceiling"
+        },
+        {
+          "stage": 3,
+          "x": 12,
+          "y": 36,
+          "label": "Floor-to-ceiling glass"
+        },
+        {
+          "stage": 3,
+          "x": 58,
+          "y": 60,
+          "label": "96 m², 2 bedrooms"
+        },
+        {
+          "stage": 4,
+          "x": 38,
+          "y": 56,
+          "label": "16 m infinity pool"
+        }
+      ],
+      "times": [
+        "10:00",
+        "13:00",
+        "16:00",
+        "19:00",
+        "21:00"
+      ]
+    },
+    "bhero": {
+      "headline": [
+        "A studio built on excellence —",
+        "trusted by {{clients}} clients worldwide."
+      ],
+      "clients": 156,
+      "subtitle": "2D drafting, 3D modeling, rendering and animation for architects, developers and property brands.",
+      "cta": "Book a demo",
+      "secondaryCta": "View portfolio"
+    },
+    "interiors": {
+      "title": [
+        "Interiors,",
+        "lit like a photograph."
+      ],
+      "slides": [
+        {
+          "src": "/renders/onyx-tower/int-kitchen.jpg",
+          "title": "Open kitchen",
+          "text": "Stone island, brass pendants and the city through floor-to-ceiling glass — rendered from the floor plan."
+        },
+        {
+          "src": "/renders/onyx-tower/int-bedroom.jpg",
+          "title": "Main bedroom",
+          "text": "Soft evening light, real fabrics and timber. Buyers see the room before the walls go up."
+        }
+      ]
+    },
+    "nightHero": {
+      "kicker": "Onyx Renders, 3D visualization studio",
+      "headline": [
+        "We render homes",
+        "before they're built."
+      ],
+      "subtitle": "2D drafting, 3D modeling, renders and walk-through films for architects and developers. These films are ours.",
+      "cta": "Start a project",
+      "secondaryCta": "View our renders",
+      "facts": [
+        {
+          "value": "2D",
+          "label": "AutoCAD drafting"
+        },
+        {
+          "value": "3D",
+          "label": "Models and renders"
+        },
+        {
+          "value": "VR",
+          "label": "Tours and films"
+        }
+      ],
+      "films": [
+        {
+          "name": "Living room",
+          "night": {
+            "mp4": "/films/hero/living-night.mp4",
+            "webm": "/films/hero/living-night.webm",
+            "poster": "/films/hero/living-night.jpg"
+          },
+          "day": {
+            "mp4": "/films/hero/living-day.mp4",
+            "webm": "/films/hero/living-day.webm",
+            "poster": "/films/hero/living-day.jpg"
+          }
+        },
+        {
+          "name": "Bedroom",
+          "night": {
+            "mp4": "/films/hero/bedroom-night.mp4",
+            "webm": "/films/hero/bedroom-night.webm",
+            "poster": "/films/hero/bedroom-night.jpg"
+          },
+          "day": {
+            "mp4": "/films/hero/bedroom-day.mp4",
+            "webm": "/films/hero/bedroom-day.webm",
+            "poster": "/films/hero/bedroom-day.jpg"
+          }
+        },
+        {
+          "name": "Rooftop pool",
+          "night": {
+            "mp4": "/films/hero/pool-night.mp4",
+            "webm": "/films/hero/pool-night.webm",
+            "poster": "/films/hero/pool-night.jpg"
+          },
+          "day": {
+            "mp4": "/films/hero/pool-day.mp4",
+            "webm": "/films/hero/pool-day.webm",
+            "poster": "/films/hero/pool-day.jpg"
+          }
+        }
+      ]
+    },
+    "room360": {
+      "title": [
+        "Stand in the room.",
+        "Look anywhere."
+      ],
+      "text": "Our 360° renders let buyers turn around inside a home that isn't built yet. Switch between day and night.",
+      "night": "/films/pano-night.jpg",
+      "day": "/films/pano-day.jpg",
+      "hint": "Drag to look around"
+    }
+  }
+}

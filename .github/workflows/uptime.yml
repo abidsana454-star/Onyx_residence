@@ -1,0 +1,44 @@
+# P11 (day 8): uptime check every 10 minutes. If the website or the API does not answer, it sends an alert:
+#  - e-mail through Resend   (secrets RESEND_API_KEY + ALERT_EMAIL_TO)
+#  - WhatsApp / chat webhook (secret ALERT_WEBHOOK_URL — e.g. a CallMeBot WhatsApp link or a Slack incoming webhook)
+# Repository variables: SITE_URL (https://onyx-residence.vercel.app) and API_URL (https://api…/api/health).
+name: Uptime check
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch: {}
+permissions: { contents: read }
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check website and API
+        id: check
+        env:
+          SITE: ${{ vars.SITE_URL }}
+          API: ${{ vars.API_URL }}
+        run: |
+          down=""
+          for u in "$SITE" "$API"; do
+            [ -z "$u" ] && continue
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 --retry 2 --retry-delay 5 "$u" || echo 000)
+            echo "$u → $code"
+            case "$code" in 2*|3*) ;; *) down="$down $u($code)";; esac
+          done
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+      - name: Alert
+        if: steps.check.outputs.down != ''
+        env:
+          DOWN: ${{ steps.check.outputs.down }}
+          RESEND: ${{ secrets.RESEND_API_KEY }}
+          TO: ${{ secrets.ALERT_EMAIL_TO }}
+          HOOK: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          msg="Onyx Render Studio: not answering →$DOWN ($(date -u +%H:%M) UTC). Runbook: docs/runbook.md"
+          if [ -n "$RESEND" ] && [ -n "$TO" ]; then
+            curl -s https://api.resend.com/emails -H "Authorization: Bearer $RESEND" -H "Content-Type: application/json" \
+              -d "{\"from\":\"Onyx alerts <alerts@onyxrenders.com>\",\"to\":[\"$TO\"],\"subject\":\"Site down\",\"text\":\"$msg\"}" >/dev/null
+          fi
+          if [ -n "$HOOK" ]; then
+            curl -s -X POST "$HOOK" -H "Content-Type: application/json" -d "{\"text\":\"$msg\"}" >/dev/null || curl -s "$HOOK&text=$(printf %s "$msg" | jq -sRr @uri)" >/dev/null
+          fi
+          exit 1

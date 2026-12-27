@@ -1,0 +1,611 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Onyx Renders frame renderer</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+/*
+ * Onyx Renders GLB → turntable frames + ID frames.
+ * Plain WebGL2 (no libraries) so it runs headless. Driven by render.mjs via window.onyx.*
+ *  - beauty pass: PBR-ish lambert + spec, sun + sky, ground, fog, ACES tone mapping
+ *  - id pass: flat colour per floor band (floor index from world height) → used by the mask pipeline
+ */
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true });
+if (!gl) throw new Error("WebGL2 not available");
+
+const VS = `#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec2 aUv;
+uniform mat4 uModel, uViewProj; uniform mat3 uNrmMat;
+out vec3 vWorld; out vec3 vNrm; out vec2 vUv;
+void main(){ vec4 w = uModel * vec4(aPos,1.0); vWorld = w.xyz; vNrm = normalize(uNrmMat * aNrm); vUv = aUv; gl_Position = uViewProj * w; }`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vWorld; in vec3 vNrm; in vec2 vUv;
+uniform vec4 uColor; uniform sampler2D uTex; uniform bool uHasTex; uniform float uRough;
+uniform vec3 uSunDir, uCam; uniform int uMode; uniform float uY0, uFloorH; uniform int uFloors; uniform vec2 uFoot0, uFoot1;
+uniform int uBuildId; uniform float uBBase, uBFh; uniform int uBFloors; // procedural buildings: id 1.. (0 = the GLB model)
+uniform vec3 uFog; uniform float uFogNear, uFogFar; uniform float uMinY, uH;
+uniform mat4 uLightVP; uniform highp sampler2DShadow uShadow; uniform bool uUseShadow;
+uniform vec3 uSunCol, uAmbSky, uAmbGround; uniform float uSunI, uAmbI;
+uniform bool uMirror, uIsModel; // mirror-glass look for the loaded model (Onyx)
+float shadowAt(vec3 p, float ndl){
+  if(!uUseShadow) return 1.0;
+  vec4 ls = uLightVP * vec4(p, 1.0); vec3 q = ls.xyz / ls.w * 0.5 + 0.5;
+  if(q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 1.0;
+  float bias = mix(0.0025, 0.0006, ndl); float s = 0.0; vec2 px = 1.0 / vec2(textureSize(uShadow, 0));
+  for(int x=-2; x<=2; x++) for(int y=-2; y<=2; y++) s += texture(uShadow, vec3(q.xy + vec2(x,y)*px*1.2, q.z - bias));
+  return s / 25.0;
+}
+out vec4 o;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+void main(){
+  vec3 n = normalize(vNrm); if(!gl_FrontFacing) n = -n;
+  if(uMode == 1 && uBuildId > 0){
+    // procedural building: floor from its own base / storey height; G channel = building id
+    float fb = floor((vWorld.y - uBBase) / uBFh);
+    if(uBuildId >= 100 || fb < 0.0 || fb >= float(uBFloors)) { o = vec4(0,0,0,1); return; }
+    o = vec4((fb + 1.0) * 8.0 / 255.0, float(uBuildId) * 40.0 / 255.0, 1.0, 1.0); return;
+  }
+  if(uMode == 1){
+    // ID pass: floors of the building footprint get colour (floor+1)*step in R, everything else black
+    bool inFoot = vWorld.x > uFoot0.x && vWorld.x < uFoot1.x && vWorld.z > uFoot0.y && vWorld.z < uFoot1.y;
+    float f = floor((vWorld.y - uY0) / uFloorH);
+    if(!inFoot || f < 0.0 || f >= float(uFloors)) { o = vec4(0,0,0,1); return; }
+    // flat, upward-facing surfaces low on the site (lawn, paths, plinth tops) are ground, not a floor
+    if(n.y > 0.85 && vWorld.y < uY0 + uFloorH*0.35) { o = vec4(0,0,0,1); return; }
+    o = vec4((f + 1.0) * 8.0 / 255.0, 0.0, 1.0, 1.0); return;
+  }
+  vec4 base = uColor; if(uHasTex) base *= texture(uTex, vUv);
+  // mirror look: the model's see-through glass panes become solid mirror glass (otherwise the slabs behind show as white bands)
+  bool mirrorPane = uMirror && uIsModel && abs(normalize(cross(dFdx(vWorld), dFdy(vWorld))).y) < 0.7;
+  if(base.a < 0.05 && !mirrorPane) discard;
+  if(mirrorPane && base.a < 0.99) base = vec4(0.55, 0.62, 0.64, 1.0);
+  // mirror look: non-glass parts of the model (balcony decks, roofs, podium tops) in a soft warm concrete instead of glare-white
+  if(uMirror && uIsModel && !mirrorPane) base.rgb = vec3(0.47, 0.46, 0.43) * mix(0.85, 1.0, dot(base.rgb, vec3(0.333)));
+  vec3 albedo = pow(base.rgb, vec3(2.2));
+  vec3 L = normalize(uSunDir); vec3 V = normalize(uCam - vWorld); vec3 H = normalize(L+V);
+  float ndl = max(dot(n,L),0.0);
+  float sky = 0.5 + 0.5*n.y;
+  vec3 ambient = mix(uAmbGround, uAmbSky, sky) * uAmbI;
+  float shade = shadowAt(vWorld, ndl);
+  float spec = pow(max(dot(n,H),0.0), mix(64.0, 8.0, uRough)) * (1.0-uRough) * 0.6;
+  // warm low sun, cool sky, fake ambient occlusion near the ground, slight top glow
+  float ao = mix(0.45, 1.0, smoothstep(0.0, uH*0.06, vWorld.y - uMinY));
+  float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.25;
+  vec3 col = albedo * (ambient*ao + uSunCol*ndl*uSunI*shade*mix(0.7,1.0,ao)) + uSunCol*spec*ndl*shade + uAmbSky*rim*ao*0.6;
+  float d = length(uCam - vWorld); float fog = smoothstep(uFogNear, uFogFar, d);
+  col = mix(col, uFog, fog*0.6);
+  vec3 ng = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (dot(ng, V) < 0.0) ng = -ng; // true face normal (some meshes lack normals)
+  if (uMirror && uIsModel && abs(ng.y) < 0.7) {
+    // mirror glass: reflected sky / horizon / jungle, Fresnel, sun glint; facade lines kept from the model's own shading
+    n = ng; ndl = max(dot(n, L), 0.0);
+    vec3 R = reflect(-V, n);
+    float hgt = clamp((vWorld.y - uMinY) / max(uH, 1.0), 0.0, 1.0);
+    float ry = R.y + hgt * 0.55 - 0.18 + 0.025 * sin(vWorld.y * 0.9) * sin(vWorld.x * 0.07 + vWorld.z * 0.05);
+    vec3 zen = vec3(0.020, 0.060, 0.070), hor = vec3(0.32, 0.58, 0.62), gnd = vec3(0.035, 0.10, 0.075);
+    vec3 env = ry > 0.0 ? mix(hor, zen, pow(clamp(ry * 1.6, 0.0, 1.0), 0.55)) : mix(hor * 0.8, gnd, clamp(-ry * 3.5, 0.0, 1.0));
+    env += uSunCol * pow(max(dot(R, L), 0.0), 180.0) * 3.0;
+    float fres = 0.42 + 0.58 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
+    vec3 tint = vec3(0.05, 0.13, 0.15);
+    float lines = clamp(dot(base.rgb, vec3(0.333)) * 1.25, 0.35, 1.0); // dark mullions / slab edges stay dark
+    col = mix(tint * (ambient + uSunCol * ndl * 0.6), env, fres) * lines;
+    col = mix(col, uFog, fog * 0.6);
+  }
+  float a = base.a < 0.99 ? max(base.a,0.35) : 1.0;
+  if (uMirror && uIsModel && abs(ng.y) < 0.7) a = 1.0; // mirror glass is opaque (no slabs showing through)
+  o = vec4(pow(aces(col*1.0), vec3(1.0/2.2)), a * (1.0 - fog));  // far ground fades out → composited on the sky later
+}`;
+function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+const SVS = `#version 300 es
+in vec3 aPos; uniform mat4 uModel, uLightVP; void main(){ gl_Position = uLightVP * uModel * vec4(aPos,1.0); }`;
+const SFS = `#version 300 es
+precision mediump float; void main(){}`;
+const sprog = gl.createProgram(); gl.attachShader(sprog, sh(gl.VERTEX_SHADER, SVS)); gl.attachShader(sprog, sh(gl.FRAGMENT_SHADER, SFS));
+gl.bindAttribLocation(sprog, gl.getAttribLocation(prog, "aPos"), "aPos"); // share the VAOs built for the main program
+gl.linkProgram(sprog); if(!gl.getProgramParameter(sprog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(sprog));
+const SU = { uModel: gl.getUniformLocation(sprog, "uModel"), uLightVP: gl.getUniformLocation(sprog, "uLightVP"), aPos: gl.getAttribLocation(sprog, "aPos") };
+const SHADOW = 4096;
+const shadowTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const shadowFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+/** Lighting presets. "night" = original navy look, "onyx" = Onyx Renders deep-teal look, "morning" = soft daylight, low warm sun fixed in the world, real shadows. */
+const LOOKS = {
+  night:   { fog: [0.11,0.17,0.30], sunCol: [1.0,0.84,0.64], sunI: 2.6, ambSky: [0.55,0.65,0.85], ambGround: [0.20,0.17,0.13], ambI: 0.55, fogNear: 0.9, fogFar: 2.6, sunEl: 0.75, sunFollows: true, shadows: false },
+  onyx:    { fog: [0.05,0.15,0.16], sunCol: [1.0,0.90,0.76], sunI: 2.6, ambSky: [0.55,0.74,0.76], ambGround: [0.16,0.18,0.15], ambI: 0.58, fogNear: 0.9, fogFar: 2.6, sunEl: 0.75, sunFollows: true, shadows: false, ground: [0.24,0.40,0.21,1] },
+  morning: { fog: [0.80,0.86,0.92], sunCol: [1.0,0.93,0.82], sunI: 2.7, ambSky: [0.70,0.80,1.0], ambGround: [0.40,0.37,0.28], ambI: 0.70, fogNear: 1.2, fogFar: 3.6, sunEl: 0.5, sunFollows: false, shadows: true, ground: [0.40,0.50,0.31,1] },
+};
+
+const U = {}; for (const n of ["uMirror","uIsModel","uBuildId","uBBase","uBFh","uBFloors","uLightVP","uShadow","uUseShadow","uSunCol","uAmbSky","uAmbGround","uSunI","uAmbI","uMinY","uH","uModel","uViewProj","uNrmMat","uColor","uTex","uHasTex","uRough","uSunDir","uCam","uMode","uY0","uFloorH","uFloors","uFoot0","uFoot1","uFog","uFogNear","uFogFar"]) U[n] = gl.getUniformLocation(prog, n);
+
+/* ---------- tiny mat4 ---------- */
+const M = {
+  id: () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+  mul(a,b){ const o=new Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++){ let s=0; for(let k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; },
+  trs(t=[0,0,0], q=[0,0,0,1], s=[1,1,1]){ const [x,y,z,w]=q; return [
+    (1-2*(y*y+z*z))*s[0], (2*(x*y+z*w))*s[0], (2*(x*z-y*w))*s[0], 0,
+    (2*(x*y-z*w))*s[1], (1-2*(x*x+z*z))*s[1], (2*(y*z+x*w))*s[1], 0,
+    (2*(x*z+y*w))*s[2], (2*(y*z-x*w))*s[2], (1-2*(x*x+y*y))*s[2], 0,
+    t[0], t[1], t[2], 1]; },
+  ortho(l, r, b, t, n, f){ return [2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]; },
+  persp(fov, a, n, f){ const t=1/Math.tan(fov/2); return [t/a,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]; },
+  look(e, c, up=[0,1,0]){ const z=norm(sub(e,c)), x=norm(cross(up,z)), y=cross(z,x); return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1]; },
+  nrm3(m){ // inverse-transpose of upper 3x3
+    const a=m[0],b=m[1],c=m[2],d=m[4],e=m[5],f=m[6],g=m[8],h=m[9],i=m[10];
+    const A=e*i-f*h, B=-(d*i-f*g), C=d*h-e*g, det=a*A+b*B+c*C || 1;
+    return [A/det, B/det, C/det, -(b*i-c*h)/det, (a*i-c*g)/det, -(a*h-b*g)/det, (b*f-c*e)/det, -(a*f-c*d)/det, (a*e-b*d)/det];
+  },
+  apply(m,p){ return [m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12], m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13], m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]]; },
+};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=(a)=>{const l=Math.hypot(...a)||1; return [a[0]/l,a[1]/l,a[2]/l];};
+
+/* ---------- GLB loading ---------- */
+const draws = []; let bbox = { min: [1e18,1e18,1e18], max: [-1e18,-1e18,-1e18] };
+const COMP = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
+const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+
+async function load(url){
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf); const jlen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jlen)));
+  const binOff = 20 + jlen + 8;
+  const view = (i) => { const v = json.bufferViews[i]; return { off: binOff + (v.byteOffset||0), len: v.byteLength, stride: v.byteStride }; };
+  const acc = (i) => { const a = json.accessors[i]; const v = view(a.bufferView); const T = COMP[a.componentType]; const n = SIZE[a.type];
+    const off = v.off + (a.byteOffset||0);
+    if (v.stride && v.stride !== n*T.BYTES_PER_ELEMENT) { const out = new T(a.count*n); const src = new DataView(buf); for(let k=0;k<a.count;k++) for(let c=0;c<n;c++) out[k*n+c] = T===Float32Array ? src.getFloat32(off+k*v.stride+c*4,true) : src.getUint16(off+k*v.stride+c*2,true); return { data: out, n }; }
+    return { data: new T(buf.slice(off, off + a.count*n*T.BYTES_PER_ELEMENT)), n, min: a.min, max: a.max }; };
+  // textures
+  const texCache = new Map();
+  async function tex(i){ if(texCache.has(i)) return texCache.get(i);
+    const img = json.images[json.textures[i].source]; const v = view(img.bufferView);
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(buf, v.off, v.len)], { type: img.mimeType }), { imageOrientation: "none" });
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    texCache.set(i, t); return t; }
+  const meshCache = new Map();
+  async function mesh(mi){ if(meshCache.has(mi)) return meshCache.get(mi); const out = [];
+    for (const p of json.meshes[mi].primitives) {
+      if (p.mode !== undefined && p.mode !== 4) continue;
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const pos = acc(p.attributes.POSITION);
+      const put = (loc, a) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a.data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, a.n, gl.FLOAT, false, 0, 0); };
+      put(gl.getAttribLocation(prog, "aPos"), pos);
+      const nl = gl.getAttribLocation(prog, "aNrm"); if (p.attributes.NORMAL !== undefined) put(nl, acc(p.attributes.NORMAL)); else { gl.disableVertexAttribArray(nl); gl.vertexAttrib3f(nl, 0, 1, 0); }
+      const ul = gl.getAttribLocation(prog, "aUv"); if (p.attributes.TEXCOORD_0 !== undefined) put(ul, acc(p.attributes.TEXCOORD_0)); else { gl.disableVertexAttribArray(ul); gl.vertexAttrib2f(ul, 0, 0); }
+      let count = pos.data.length / 3, itype = null;
+      if (p.indices !== undefined) { const ix = acc(p.indices); const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix.data, gl.STATIC_DRAW); count = ix.data.length; itype = ix.data instanceof Uint32Array ? gl.UNSIGNED_INT : ix.data instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE; }
+      const m = json.materials?.[p.material] ?? {}; const pbr = m.pbrMetallicRoughness ?? {};
+      out.push({ vao, count, itype, color: pbr.baseColorFactor ?? [1,1,1,1], tex: pbr.baseColorTexture ? await tex(pbr.baseColorTexture.index) : null, rough: pbr.roughnessFactor ?? 0.8, blend: m.alphaMode === "BLEND" || (pbr.baseColorFactor?.[3] ?? 1) < 1, double: !!m.doubleSided, posMin: pos.min, posMax: pos.max });
+    }
+    meshCache.set(mi, out); return out; }
+  async function node(i, parent){ const n = json.nodes[i];
+    const local = n.matrix ? n.matrix : M.trs(n.translation, n.rotation, n.scale); const world = M.mul(parent, local);
+    if (n.mesh !== undefined) for (const prim of await mesh(n.mesh)) {
+      draws.push({ ...prim, model: world, nrm: M.nrm3(world), isModel: true });
+      if (prim.posMin && prim.posMax) for (const cx of [0,1]) for (const cy of [0,1]) for (const cz of [0,1]) {
+        const w = M.apply(world, [cx?prim.posMax[0]:prim.posMin[0], cy?prim.posMax[1]:prim.posMin[1], cz?prim.posMax[2]:prim.posMin[2]]);
+        for (let k=0;k<3;k++){ bbox.min[k]=Math.min(bbox.min[k],w[k]); bbox.max[k]=Math.max(bbox.max[k],w[k]); } }
+    }
+    for (const c of n.children ?? []) await node(c, world); }
+  for (const r of json.scenes[json.scene ?? 0].nodes) await node(r, M.id());
+  return { draws: draws.length, bbox };
+}
+
+/* ---------- ground plane ---------- */
+let ground = null;
+let groundAt = null, groundCol = null;
+function makeGround(gy = bbox.min[1] - 1, col = [0.20,0.27,0.19,1]){ groundAt = gy; groundCol = col.join(); const c = [(bbox.min[0]+bbox.max[0])/2, gy + 1, (bbox.min[2]+bbox.max[2])/2]; const R = Math.max(bbox.max[0]-bbox.min[0], bbox.max[2]-bbox.min[2]) * 6;
+  const v = new Float32Array([c[0]-R,c[1]-1,c[2]-R, c[0]+R,c[1]-1,c[2]-R, c[0]+R,c[1]-1,c[2]+R, c[0]-R,c[1]-1,c[2]+R]);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+  const pl = gl.getAttribLocation(prog,"aPos"); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl,3,gl.FLOAT,false,0,0);
+  const nl = gl.getAttribLocation(prog,"aNrm"); gl.disableVertexAttribArray(nl); gl.vertexAttrib3f(nl,0,1,0);
+  const ul = gl.getAttribLocation(prog,"aUv"); gl.disableVertexAttribArray(ul); gl.vertexAttrib2f(ul,0,0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0,2,1,0,3,2]), gl.STATIC_DRAW);
+  ground = { vao, count: 6, itype: gl.UNSIGNED_SHORT, color: col, tex: null, rough: 1, blend: false, double: true, model: M.id(), nrm: [1,0,0,0,1,0,0,0,1] }; }
+
+/* ---------- render one frame ---------- */
+function render({ width, height, az, elev, distK, mode, floors, y0, floorH, foot0, foot1, ground: withGround = true, groundY = null, groundColor = null, look = "night", sunAz = 2.3, mirror = false }){
+  const L = LOOKS[look] ?? LOOKS.night;
+  if (!groundColor && L.ground) groundColor = L.ground;
+  // ground plane at a chosen height (e.g. the plot surface) so the model sits IN the landscape, not on top of it
+  const gy = groundY ?? bbox.min[1] - 1, gc = groundColor ?? [0.20,0.27,0.19,1];
+  if (gy !== groundAt || gc.join() !== groundCol) makeGround(gy, gc);
+  canvas.width = width; canvas.height = height; gl.viewport(0, 0, width, height);
+  const c = [(bbox.min[0]+bbox.max[0])/2, bbox.min[1] + (bbox.max[1]-bbox.min[1])*0.42, (bbox.min[2]+bbox.max[2])/2];
+  const r = Math.hypot(bbox.max[0]-bbox.min[0], bbox.max[1]-bbox.min[1], bbox.max[2]-bbox.min[2]) * 0.5;
+  const fov = 34 * Math.PI/180, dist = r / Math.sin(fov/2) * distK;
+  const eye = [c[0] + dist*Math.cos(elev)*Math.sin(az), c[1] + dist*Math.sin(elev), c[2] + dist*Math.cos(elev)*Math.cos(az)];
+  const vp = M.mul(M.persp(fov, width/height, dist*0.02, dist*20), M.look(eye, c));
+  // sun: follows the camera in the night look; fixed in the world (a real turntable) in the morning look
+  const sAz = L.sunFollows ? az + 0.9 : sunAz;
+  const sunDir = L.sunFollows ? norm([Math.sin(sAz), 0.75, Math.cos(sAz)]) : norm([Math.cos(L.sunEl)*Math.sin(sAz), Math.sin(L.sunEl), Math.cos(L.sunEl)*Math.cos(sAz)]);
+  const span = Math.max(bbox.max[0]-bbox.min[0], bbox.max[2]-bbox.min[2], bbox.max[1]-bbox.min[1]) * 0.85;
+  const lc = [(bbox.min[0]+bbox.max[0])/2, gy, (bbox.min[2]+bbox.max[2])/2];
+  const lightVP = M.mul(M.ortho(-span, span, -span, span, 0.01, span*8), M.look([lc[0]+sunDir[0]*span*3, lc[1]+sunDir[1]*span*3, lc[2]+sunDir[2]*span*3], lc));
+  const useShadow = L.shadows && mode === 0;
+  if (useShadow) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SHADOW, SHADOW);
+    gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(sprog); gl.uniformMatrix4fv(SU.uLightVP, false, lightVP);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+    for (const d of draws) { if (d.blend) continue; gl.uniformMatrix4fv(SU.uModel, false, d.model); gl.bindVertexArray(d.vao);
+      if (d.itype) gl.drawElements(gl.TRIANGLES, d.count, d.itype, 0); else gl.drawArrays(gl.TRIANGLES, 0, d.count); }
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, width, height);
+  }
+  gl.useProgram(prog);
+  gl.uniformMatrix4fv(U.uLightVP, false, lightVP); gl.uniform1i(U.uUseShadow, useShadow ? 1 : 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.uniform1i(U.uShadow, 1); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform3fv(U.uSunCol, L.sunCol); gl.uniform1f(U.uSunI, L.sunI); gl.uniform3fv(U.uAmbSky, L.ambSky); gl.uniform3fv(U.uAmbGround, L.ambGround); gl.uniform1f(U.uAmbI, L.ambI);
+  if (mode === 1) gl.clearColor(0,0,0,1); else gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.uniformMatrix4fv(U.uViewProj, false, vp); gl.uniform3fv(U.uCam, eye);
+  gl.uniform3fv(U.uSunDir, sunDir);
+  gl.uniform1i(U.uMode, mode); gl.uniform1f(U.uY0, y0); gl.uniform1f(U.uFloorH, floorH); gl.uniform1i(U.uFloors, floors);
+  gl.uniform2fv(U.uFoot0, foot0); gl.uniform2fv(U.uFoot1, foot1);
+  gl.uniform3fv(U.uFog, L.fog); gl.uniform1f(U.uFogNear, dist*L.fogNear); gl.uniform1f(U.uFogFar, dist*L.fogFar);
+  gl.uniform1f(U.uMinY, groundY ?? bbox.min[1]); gl.uniform1f(U.uH, bbox.max[1]-bbox.min[1]);
+  const list = mode === 1 ? draws : [...(withGround ? [ground] : []), ...draws.filter(d => !d.blend), ...draws.filter(d => d.blend)];
+  for (const d of list) {
+    if (d.blend && mode === 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
+    gl.disable(gl.CULL_FACE);
+    gl.uniformMatrix4fv(U.uModel, false, d.model); gl.uniformMatrix3fv(U.uNrmMat, false, d.nrm);
+    gl.uniform4fv(U.uColor, d.color); gl.uniform1f(U.uRough, d.rough);
+    gl.uniform1i(U.uMirror, mirror ? 1 : 0); gl.uniform1i(U.uIsModel, d.isModel ? 1 : 0);
+    gl.uniform1i(U.uBuildId, d.buildId ?? 0); gl.uniform1f(U.uBBase, d.bBase ?? 0); gl.uniform1f(U.uBFh, d.bFh ?? 1); gl.uniform1i(U.uBFloors, d.bFloors ?? 0);
+    gl.uniform1i(U.uHasTex, d.tex ? 1 : 0); if (d.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1i(U.uTex, 0); }
+    gl.bindVertexArray(d.vao);
+    if (d.itype) gl.drawElements(gl.TRIANGLES, d.count, d.itype, 0); else gl.drawArrays(gl.TRIANGLES, 0, d.count);
+  }
+  gl.depthMask(true);
+  return canvas.toDataURL("image/png");
+}
+
+/* ---------- procedural scene: VELMY-style apartment blocks + pine forest around the model ---------- */
+function meshBuilder(){ const P=[], N=[], I=[]; return { P, N, I,
+  quad(a,b,c,d,n){ const k=P.length/3; for(const v of [a,b,c,d]){ P.push(...v); N.push(...n); } I.push(k,k+1,k+2, k,k+2,k+3); },
+  tri(a,b,c,n){ const k=P.length/3; for(const v of [a,b,c]){ P.push(...v); N.push(...n); } I.push(k,k+1,k+2); } }; }
+/** box: centre c, size s, rotation ry (around Y) and tilt (around local X), optional origin offset for the whole building */
+function addBox(mb, c, s, ry = 0, tilt = 0, org = [0,0,0], orgRy = 0){
+  const hx=s[0]/2, hy=s[1]/2, hz=s[2]/2;
+  const tf = (p) => { // local tilt → local rot → building rot → world
+    let [x,y,z] = p; const ct=Math.cos(tilt), st=Math.sin(tilt); [y,z] = [y*ct - z*st, y*st + z*ct];
+    const cr=Math.cos(ry), sr=Math.sin(ry); [x,z] = [x*cr + z*sr, -x*sr + z*cr];
+    x+=c[0]; y+=c[1]; z+=c[2];
+    const co=Math.cos(orgRy), so=Math.sin(orgRy); [x,z] = [x*co + z*so, -x*so + z*co];
+    return [x+org[0], y+org[1], z+org[2]]; };
+  const tn = (n) => { const o = tf(n), z0 = tf([0,0,0]); return norm(sub(o, z0)); };
+  const v = [[-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]].map(tf);
+  mb.quad(v[4],v[5],v[6],v[7], tn([0,0,1])); mb.quad(v[1],v[0],v[3],v[2], tn([0,0,-1]));
+  mb.quad(v[5],v[1],v[2],v[6], tn([1,0,0])); mb.quad(v[0],v[4],v[7],v[3], tn([-1,0,0]));
+  mb.quad(v[7],v[6],v[2],v[3], tn([0,1,0])); mb.quad(v[0],v[1],v[5],v[4], tn([0,-1,0]));
+}
+function upload(mb, color, rough, extra = {}){
+  if (!mb.I.length) return;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const put = (loc, arr, n) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); };
+  put(gl.getAttribLocation(prog,"aPos"), mb.P, 3); put(gl.getAttribLocation(prog,"aNrm"), mb.N, 3);
+  const ul = gl.getAttribLocation(prog,"aUv"); gl.disableVertexAttribArray(ul); gl.vertexAttrib2f(ul,0,0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mb.I), gl.STATIC_DRAW);
+  draws.push({ vao, count: mb.I.length, itype: gl.UNSIGNED_INT, color, tex: null, rough, blend: color[3] < 1, double: true, model: M.id(), nrm: [1,0,0,0,1,0,0,0,1], ...extra });
+  if (!extra.noBBox) for (let k = 0; k < mb.P.length; k += 3) for (let j = 0; j < 3; j++) { bbox.min[j] = Math.min(bbox.min[j], mb.P[k+j]); bbox.max[j] = Math.max(bbox.max[j], mb.P[k+j]); }
+}
+const MAT = {
+  wood: [0.34,0.22,0.15,1], dark: [0.09,0.09,0.10,1], slab: [0.80,0.78,0.74,1], glass: [0.16,0.21,0.27,1],
+  rail: [0.70,0.80,0.86,0.35], plant: [0.22,0.36,0.17,1], roof: [0.52,0.54,0.58,1], roofbox: [0.13,0.14,0.16,1],
+};
+/** One VELMY-like block: dark wood + glass, balconies with planters, cantilevered angled metal roof. */
+function velmyBlock(id, org, ry, gy, { W = 34, D = 16, floors = 7, fh = 3.2 } = {}, extra = {}){
+  const m = Object.fromEntries(Object.keys(MAT).map((k) => [k, meshBuilder()]));
+  for (let i = 0; i < floors; i++) {
+    const y = gy + i * fh;
+    addBox(m.slab, [0, y + 0.15, 0.7], [W, 0.3, D + 1.4], 0, 0, org, ry);
+    addBox(m.wood, [0, y + 0.3 + (fh - 0.3) / 2, -0.3], [W - 0.8, fh - 0.3, D - 1.2], 0, 0, org, ry);
+    const nw = 10, ww = (W - 0.8) / nw;
+    for (let k = 0; k < nw; k++) {
+      const x = -W / 2 + 0.4 + ww * (k + 0.5);
+      addBox(m.glass, [x, y + 0.3 + (fh - 0.3) * 0.5, (D - 1.2) / 2 - 0.25], [ww * 0.72, (fh - 0.3) * 0.72, 0.12], 0, 0, org, ry);
+      addBox(m.glass, [x, y + 0.3 + (fh - 0.3) * 0.5, -(D - 1.2) / 2 - 0.35], [ww * 0.72, (fh - 0.3) * 0.72, 0.12], 0, 0, org, ry);
+    }
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) addBox(m.glass, [sx * ((W - 0.8) / 2 + 0.06), y + 0.3 + (fh - 0.3) * 0.5, -D / 2 + 2 + k * (D - 4) / 2], [0.12, (fh - 0.3) * 0.7, 2.2], 0, 0, org, ry);
+    if (i > 0) {
+      addBox(m.rail, [0, y + 0.8, D / 2 + 1.35], [W, 1.0, 0.06], 0, 0, org, ry);
+      for (let k = 0; k < 6; k++) addBox(m.plant, [-W / 2 + 2 + k * (W - 4) / 5, y + 0.65, D / 2 + 0.85], [1.6, 0.7, 0.7], 0, 0, org, ry);
+    }
+  }
+  for (const fx of [-W / 3, 0.02 * W, W / 3]) addBox(m.dark, [fx, gy + floors * fh / 2, D / 2 + 0.3], [1.4, floors * fh, 0.9], 0, 0, org, ry);
+  const top = gy + floors * fh;
+  addBox(m.roof, [0, top + 1.1, 0.5], [W + 5, 0.5, D + 6], 0, -0.09, org, ry);
+  addBox(m.roofbox, [0, top + 1.9, -0.5], [W * 0.45, 1.6, D * 0.45], 0, 0, org, ry);
+  addBox(m.dark, [0, top + 0.5, 0], [W - 1, 1.0, D - 1.4], 0, 0, org, ry);
+  const meta = { buildId: id, bBase: gy, bFh: fh, bFloors: floors, ...extra };
+  for (const [k, mb] of Object.entries(m)) upload(mb, MAT[k], k === "glass" ? 0.1 : k === "roof" ? 0.35 : 0.85, meta);
+  return { floors, W, D };
+}
+function pine(mb, x, z, gy, h){
+  const segs = 7;
+  for (const [r, y0, hh] of [[h * 0.24, h * 0.18, h * 0.5], [h * 0.18, h * 0.42, h * 0.42], [h * 0.11, h * 0.66, h * 0.34]]) {
+    const tip = [x, gy + y0 + hh, z];
+    for (let k = 0; k < segs; k++) {
+      const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 1) / segs) * Math.PI * 2;
+      const p0 = [x + Math.cos(a0) * r, gy + y0, z + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, gy + y0, z + Math.sin(a1) * r];
+      const am = (a0 + a1) / 2; mb.tri(p1, p0, tip, norm([Math.cos(am), r / hh, Math.sin(am)]));
+    }
+  }
+}
+/** Lays out N blocks behind / beside the loaded model and a pine forest around everything. */
+function addScene(kind = "velmy", count = 3){
+  const vb = { min: [...bbox.min], max: [...bbox.max] };
+  const cx = (vb.min[0] + vb.max[0]) / 2, cz = (vb.min[2] + vb.max[2]) / 2, sx = vb.max[0] - vb.min[0], sz = vb.max[2] - vb.min[2];
+  const gy = groundAt ?? vb.min[1]; // blocks stand on the ground plane
+  const W = Math.max(30, sx * 0.55), D = 16, gap = W * 0.28;
+  const backZ = vb.min[2] - D / 2 - Math.max(14, sz * 0.25);
+  const spots = [
+    { org: [cx - (W + gap), gy, backZ + 6], ry: 0.18 },
+    { org: [cx, gy, backZ - 4], ry: 0 },
+    { org: [cx + (W + gap), gy, backZ + 6], ry: -0.18 },
+    // side blocks: further out and turned towards the courtyard so the villa stays visible
+    { org: [vb.min[0] - W * 0.8, gy, cz - sz * 0.25], ry: Math.PI / 2 - 0.45 },
+    { org: [vb.max[0] + W * 0.8, gy, cz - sz * 0.25], ry: -Math.PI / 2 + 0.45 },
+  ].slice(0, count);
+  const out = spots.map((sp, i) => ({ id: i + 1, ...velmyBlock(i + 1, sp.org, sp.ry, gy, { W, D, floors: 7 - (i % 2), fh: 3.2 }), org: sp.org, ry: sp.ry }));
+  // forest: random pines in a ring, keeping clear of the model and the blocks
+  const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+  const t1 = meshBuilder(), t2 = meshBuilder(), trunks = meshBuilder();
+  // clearing = the whole complex (villa + blocks); the forest starts just outside it
+  const Rc = Math.max(Math.max(sx, sz) * 0.62, ...out.map((b) => Math.hypot(b.org[0] - cx, b.org[2] - cz) + W * 0.62));
+  const R0 = Math.max(sx, sz) * 0.6, R1 = Rc + W * 4;
+  const clear = (x, z) => {
+    if (x > vb.min[0] - 4 && x < vb.max[0] + 4 && z > vb.min[2] - 4 && z < vb.max[2] + 4) return false;
+    return !out.some((b) => Math.hypot(x - b.org[0], z - b.org[2]) < W * 0.7);
+  };
+  let placed = 0;
+  for (let i = 0; i < 9000 && placed < 1100; i++) {
+    const a = rnd() * Math.PI * 2, r = R0 + Math.pow(rnd(), 0.55) * (R1 - R0);
+    const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    if (!clear(x, z)) continue;
+    const edge = Math.min(1, Math.max(0, (r - Rc * 0.8) / (W * 1.2))); // small trees inside the complex, tall forest outside
+    const h = (6 + rnd() * 6) + edge * (4 + rnd() * 6);
+    pine(rnd() < 0.5 ? t1 : t2, x, z, gy, h);
+    addBox(trunks, [x, gy + h * 0.1, z], [0.5, h * 0.2, 0.5]);
+    placed++;
+  }
+  // a few small trees near the villa plot edges
+  for (let i = 0; i < 60; i++) {
+    const side = i % 4, f = rnd();
+    const x = side < 2 ? vb.min[0] + f * sx : side === 2 ? vb.min[0] - 3 - rnd() * 6 : vb.max[0] + 3 + rnd() * 6;
+    const z = side === 0 ? vb.max[2] + 3 + rnd() * 6 : side === 1 ? vb.min[2] - 3 - rnd() * 5 : vb.min[2] + f * sz;
+    if (!out.some((b) => Math.hypot(x - b.org[0], z - b.org[2]) < W * 0.7)) pine(t2, x, z, gy, 4 + rnd() * 3);
+  }
+  // trees don't count for camera framing (the camera frames the villa + blocks)
+  upload(t1, [0.13,0.24,0.12,1], 0.95, { buildId: 100, noBBox: true }); upload(t2, [0.18,0.30,0.14,1], 0.95, { buildId: 100, noBBox: true }); upload(trunks, [0.25,0.17,0.10,1], 0.95, { buildId: 100, noBBox: true });
+  makeGround(groundAt ?? vb.min[1] - 1, ground.color);
+  return out.map((b) => ({ id: b.id, floors: b.floors }));
+}
+
+
+/* ---------- procedural scene for a tower: island plaza, 5 short demo buildings, a lake all round, dense forest ----------
+ * Everything here is context only: buildId 100 (black in the ID pass → never a clickable floor, but it does occlude
+ * correctly) and noBBox (the camera keeps framing the tower exactly as before). */
+function flatPoly(mb, pts, y){ // convex-ish polygon (fan from its centroid), facing up
+  const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length];
+    mb.tri([c[0], y, c[1]], [b[0], y, b[1]], [a[0], y, a[1]], [0, 1, 0]); }
+}
+function flatRing(mb, inner, outer, y){ // band between two closed outlines with the same point count, facing up
+  for (let i = 0; i < inner.length; i++) { const j = (i + 1) % inner.length;
+    const a = [inner[i][0], y, inner[i][1]], b = [inner[j][0], y, inner[j][1]], c = [outer[j][0], y, outer[j][1]], d = [outer[i][0], y, outer[i][1]];
+    mb.tri(a, c, b, [0, 1, 0]); mb.tri(a, d, c, [0, 1, 0]); }
+}
+function roundTree(mb, trunk, x, z, gy, h, r){
+  addBox(trunk, [x, gy + h * 0.2, z], [0.45, h * 0.4, 0.45]);
+  const segs = 8, y0 = gy + h * 0.32, ym = gy + h * 0.62, y1 = gy + h;
+  for (let k = 0; k < segs; k++) {
+    const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 1) / segs) * Math.PI * 2, am = (a0 + a1) / 2;
+    const p0 = [x + Math.cos(a0) * r, ym, z + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, ym, z + Math.sin(a1) * r];
+    mb.tri(p1, p0, [x, y1, z], norm([Math.cos(am), 0.8, Math.sin(am)]));
+    mb.tri(p0, p1, [x, y0, z], norm([Math.cos(am), -0.5, Math.sin(am)]));
+  }
+}
+function addCity(){
+  const vb = { min: [...bbox.min], max: [...bbox.max] };
+  const cx = (vb.min[0] + vb.max[0]) / 2, cz = (vb.min[2] + vb.max[2]) / 2;
+  const hx = (vb.max[0] - vb.min[0]) / 2, hz = (vb.max[2] - vb.min[2]) / 2;
+  const gy = groundAt ?? vb.min[1] - 1, base = vb.min[1];
+  const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
+  const ctx = { buildId: 100, noBBox: true };
+  const m = Object.fromEntries(["plaza", "paving", "path", "road", "line", "water", "shore", "walls1", "walls2", "glass", "slab", "roof", "rail",
+    "leaf1", "leaf2", "leaf3", "leaf4", "trunk"].map((k) => [k, meshBuilder()]));
+
+  // plaza the tower stands on
+  const px = hx + 10, pz = hz + 10;
+  addBox(m.plaza, [cx, (gy + base) / 2, cz], [px * 2, base - gy, pz * 2]);
+  for (let i = -3; i <= 3; i++) addBox(m.paving, [cx + i * (px / 3.5), base + 0.01, cz + pz - 3], [0.25, 0.02, 5]);
+
+  // 5 short demo buildings in a ring round the tower, turned to face it (the front pair is set wider so the tower stays clear)
+  const RB = Math.max(px, pz) + 34;
+  const angles = [Math.PI, Math.PI * 0.62, -Math.PI * 0.62, Math.PI * 0.2, -Math.PI * 0.2]; // 0 = front (towards the start camera)
+  const taken = [];
+  angles.forEach((ang, i) => {
+    const r = Math.abs(ang) < 0.5 ? RB + 14 : RB;
+    const x = cx + Math.sin(ang) * r, z = cz + Math.cos(ang) * r, ry = ang + Math.PI; // balconies face the tower
+    const W = 30 + rnd() * 6, D = 14, floors = i === 0 ? 7 : 4 + (i % 3), fh = 3.2, H = floors * fh;
+    const walls = i % 2 ? m.walls2 : m.walls1;
+    const B = (c, sz, mb) => addBox(mb, c, sz, 0, 0, [x, 0, z], ry);
+    B([0, gy + H / 2, 0], [W, H, D], walls);
+    for (let f = 0; f < floors; f++) {
+      const y = gy + f * fh + fh * 0.55;
+      B([0, y, D / 2 + 0.06], [W * 0.88, fh * 0.55, 0.12], m.glass); B([0, y, -D / 2 - 0.06], [W * 0.88, fh * 0.55, 0.12], m.glass);
+      B([W / 2 + 0.06, y, 0], [0.12, fh * 0.55, D * 0.8], m.glass); B([-W / 2 - 0.06, y, 0], [0.12, fh * 0.55, D * 0.8], m.glass);
+      if (f > 0) { B([0, gy + f * fh, D / 2 + 0.9], [W, 0.25, 1.8], m.slab); B([0, gy + f * fh + 0.6, D / 2 + 1.75], [W, 0.9, 0.06], m.rail); }
+    }
+    B([0, gy + H + 0.3, 0], [W + 1.2, 0.6, D + 1.2], m.roof);
+    B([0, gy + H + 1.3, -1], [W * 0.35, 1.4, D * 0.4], m.roof);
+    taken.push([x, z, Math.max(W, D) * 0.75]);
+  });
+  // island paths: plaza → each building
+  for (const ang of angles) for (let d = Math.max(px, pz) + 1; d < RB - 9; d += 2.4) {
+    addBox(m.path, [cx + Math.sin(ang) * d, gy + 0.05, cz + Math.cos(ang) * d], [2.6, 0.05, 2.6], ang);
+  }
+
+  // lake: a wide band all round the island (like a sea), wobbly shores + sandy beach
+  const L0 = RB + 26, L1 = L0 + 58, N = 96;
+  const wob = (a, ph) => 1 + 0.06 * Math.sin(a * 3 + ph) + 0.04 * Math.cos(a * 7 + ph * 2);
+  const ol = (R, ph, k = 1) => Array.from({ length: N }, (_, i) => { const a = (i / N) * Math.PI * 2; const r = R * wob(a, ph) * k; return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; });
+  flatRing(m.shore, ol(L0, 0.4, 0.95), ol(L1, 1.9, 1.05), gy + 0.03);
+  flatRing(m.water, ol(L0, 0.4), ol(L1, 1.9), gy + 0.06);
+  const radAt = (x, z) => { const a = Math.atan2(x - cx, z - cz); return [Math.hypot(x - cx, z - cz), a]; };
+  const inWater = (x, z, pad = 0) => { const [r, a] = radAt(x, z); return r > L0 * wob(a, 0.4) * 0.95 - pad && r < L1 * wob(a, 1.9) * 1.05 + pad; };
+  // one bridge across to the front, so the island is reachable
+  const bz0 = cz + L0 * 0.93, bz1 = cz + L1 * 1.08;
+  addBox(m.road, [cx, gy + 0.9, (bz0 + bz1) / 2], [8, 0.5, bz1 - bz0]);
+  addBox(m.rail, [cx - 4.1, gy + 1.6, (bz0 + bz1) / 2], [0.15, 1.0, bz1 - bz0]); addBox(m.rail, [cx + 4.1, gy + 1.6, (bz0 + bz1) / 2], [0.15, 1.0, bz1 - bz0]);
+  for (let z = bz0 + 6; z < bz1 - 3; z += 10) for (const sx of [-3, 3]) addBox(m.slab, [cx + sx, gy + 0.3, z], [0.8, 1.2, 0.8]);
+  for (let z = bz0; z < bz1; z += 6) addBox(m.line, [cx, gy + 1.17, z], [0.25, 0.02, 3]);
+  for (let d = Math.max(px, pz) + 1; d < L0 * 0.93; d += 2.4) addBox(m.path, [cx, gy + 0.05, cz + d], [5, 0.05, 2.6]);
+
+  // trees: a light scatter on the island, and a dense jungle on the far shore all the way to the horizon
+  const leaves = [m.leaf1, m.leaf2, m.leaf3, m.leaf4];
+  const clearOfBuildings = (x, z) => !taken.some((t) => Math.hypot(x - t[0], z - t[1]) < t[2]) && !(Math.abs(x - cx) < px + 2 && Math.abs(z - cz) < pz + 2);
+  const tree = (x, z, s = 1, pineP = 0.7) => { const h = (7 + rnd() * 6) * s;
+    if (rnd() < pineP) { pine(rnd() < 0.5 ? m.leaf1 : m.leaf3, x, z, gy, h * 1.25); addBox(m.trunk, [x, gy + h * 0.12, z], [0.45, h * 0.24, 0.45]); }
+    else roundTree(leaves[Math.floor(rnd() * 4)], m.trunk, x, z, gy, h, h * (0.32 + rnd() * 0.1)); };
+  for (let i = 0; i < 700; i++) { // island
+    const a = rnd() * Math.PI * 2, r = Math.max(px, pz) + 6 + rnd() * (L0 * 0.9 - Math.max(px, pz) - 10);
+    const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+    if (Math.abs(x - cx) < 6 && z > cz) continue; // keep the front path clear
+    if (!clearOfBuildings(x, z) || inWater(x, z, 3) || rnd() < 0.55) continue;
+    tree(x, z, 0.8, 0.4);
+  }
+  let made = 0;
+  for (let i = 0; i < 60000 && made < 11000; i++) { // jungle — densest along the far shore
+    const a = rnd() * Math.PI * 2, r = L1 * 1.08 + Math.pow(rnd(), 1.5) * 340;
+    const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+    if (inWater(x, z, 2)) continue;
+    if (Math.abs(x - cx) < 6 && z > cz && z < cz + L1 * 1.2 + 4) continue; // bridge landing
+    tree(x, z, 1 + Math.min(0.6, (r - L1) / 300), 0.75); made++;
+  }
+
+  const C = {
+    plaza: [[0.80,0.78,0.74,1], 0.8], paving: [[0.55,0.55,0.53,1], 0.8], path: [[0.78,0.75,0.68,1], 0.9], road: [[0.30,0.31,0.32,1], 0.9],
+    line: [[0.92,0.90,0.84,1], 0.7], water: [[0.16,0.45,0.55,1], 0.05], shore: [[0.78,0.71,0.55,1], 0.95],
+    walls1: [[0.90,0.88,0.84,1], 0.8], walls2: [[0.80,0.75,0.66,1], 0.8], glass: [[0.18,0.27,0.31,1], 0.12], slab: [[0.93,0.92,0.89,1], 0.7],
+    roof: [[0.42,0.44,0.45,1], 0.8], rail: [[0.72,0.80,0.84,1], 0.4],
+    leaf1: [[0.13,0.30,0.13,1], 0.95], leaf2: [[0.20,0.40,0.16,1], 0.95], leaf3: [[0.09,0.23,0.11,1], 0.95], leaf4: [[0.27,0.45,0.19,1], 0.95],
+    trunk: [[0.30,0.21,0.13,1], 0.95],
+  };
+  for (const [k, mb] of Object.entries(m)) upload(mb, C[k][0], C[k][1], ctx);
+  return [];
+}
+
+/* ---------- "estate" scene for a tower (Onyx): 5 short demo blocks, lake ring with a road gap, garage with cars, pine jungle ----------
+ * Context only (buildId 100 + noBBox): never a clickable floor, camera framing unchanged. */
+function ringStrip(mb, cx, cz, r0f, r1f, a0, a1, y, steps = 160){
+  for (let i = 0; i < steps; i++) {
+    const t0 = a0 + (a1 - a0) * i / steps, t1 = a0 + (a1 - a0) * (i + 1) / steps;
+    const p = (a, r) => [cx + Math.sin(a) * r, y, cz - Math.cos(a) * r];
+    mb.quad(p(t0, r0f(t0)), p(t1, r0f(t1)), p(t1, r1f(t1)), p(t0, r1f(t0)), [0, 1, 0]); // CCW from above = front face
+  }
+}
+function addEstate(){
+  const vb = { min: [...bbox.min], max: [...bbox.max] };
+  const cx = (vb.min[0] + vb.max[0]) / 2, cz = (vb.min[2] + vb.max[2]) / 2;
+  const hx = (vb.max[0] - vb.min[0]) / 2, hz = (vb.max[2] - vb.min[2]) / 2, hr = Math.max(hx, hz);
+  const gy = groundAt ?? vb.min[1] - 1, base = vb.min[1];
+  const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(11);
+  const ctx = { buildId: 100, noBBox: true };
+  const m = Object.fromEntries(["plaza", "paving", "road", "line", "water", "shore", "lawn", "garage", "garageRoof", "pillar", "bay",
+    "car0", "car1", "car2", "car3", "car4", "carglass", "tyre", "leaf1", "leaf2", "trunk"].map((k) => [k, meshBuilder()]));
+  const pt = (a, r) => [cx + Math.sin(a) * r, cz - Math.cos(a) * r]; // a = 0 → behind the tower (-z), +a → right (+x)
+
+  // plaza the tower stands on
+  const px = hx + 10, pz = hz + 10;
+  addBox(m.plaza, [cx, (gy + base) / 2, cz], [px * 2, base - gy, pz * 2]);
+  for (let i = -3; i <= 3; i++) addBox(m.paving, [cx + i * (px / 3.5), base + 0.01, cz + pz - 3], [0.25, 0.02, 5]);
+
+  // 5 short blocks in an arc: left, back-left, back, back-right, right — fronts turned to the tower
+  const Rb = hr + 50, BW = 34, BD = 15;
+  const angles = [-1.75, -0.88, 0, 0.88, 1.75];
+  angles.forEach((a, i) => { const [x, z] = pt(a, Rb); velmyBlock(100, [x, gy, z], -a, gy, { W: BW, D: BD, floors: i === 2 ? 7 : 6, fh: 3.2 }, ctx); });
+
+  // loop road round the plaza + exit road (front-right) through the gap in the lake, out to the horizon
+  const RL = hr + 22, RW = 8, EXIT = 2.45;
+  ringStrip(m.road, cx, cz, () => RL - RW / 2, () => RL + RW / 2, 0, Math.PI * 2, gy + 0.05, 96);
+  for (let k = 0; k < 60; k++) { const a = (k / 60) * Math.PI * 2, [lx, lz] = pt(a, RL); addBox(m.line, [lx, gy + 0.09, lz], [3.5, 0.02, 0.3], -a); }
+  const FAR = 520;
+  { const len = FAR - RL, [x, z] = pt(EXIT, RL + len / 2);
+    addBox(m.road, [x, gy + 0.05, z], [RW, 0.06, len], -EXIT);
+    for (let d = RL + 10; d < FAR; d += 9) { const [lx, lz] = pt(EXIT, d); addBox(m.line, [lx, gy + 0.09, lz], [0.3, 0.02, 4], -EXIT); } }
+
+  // lake ring behind the blocks, all the way round except a gap where the exit road leaves
+  const L0 = Rb + BD / 2 + 24, LW = 32, GAP = 0.16;
+  const wob = (a) => 1 + 0.06 * Math.sin(a * 5 + 1.3) + 0.04 * Math.cos(a * 9);
+  const a0 = EXIT + GAP, a1 = EXIT - GAP + Math.PI * 2;
+  ringStrip(m.shore, cx, cz, (a) => L0 * wob(a) - 3, (a) => (L0 + LW) * wob(a) + 3, a0 - 0.02, a1 + 0.02, gy + 0.04);
+  ringStrip(m.water, cx, cz, (a) => L0 * wob(a), (a) => (L0 + LW) * wob(a), a0, a1, gy + 0.07);
+  ringStrip(m.lawn, cx, cz, () => 0, (a) => L0 * wob(a) - 3, 0, Math.PI * 2, gy + 0.025, 120);
+  const ang = (x, z) => Math.atan2(x - cx, -(z - cz));
+  const angDist = (a, b) => Math.abs(((a - b) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+  const onExit = (x, z, pad) => { const r = Math.hypot(x - cx, z - cz), d = angDist(ang(x, z), EXIT); return r > RL - 2 && d < 1 && Math.sin(d) * r < RW / 2 + pad; };
+  const inLake = (x, z, pad) => { const r = Math.hypot(x - cx, z - cz), a = ang(x, z), k = wob(a); return r > L0 * k - pad && r < (L0 + LW) * k + pad; };
+
+  // garage: open carport + parking bay beside the exit road (inside the lake ring), cars parked
+  const GA = EXIT + 0.62, [gx, gz] = pt(GA, Rb - 2), gry = -GA, GW = 30, GD = 13, GH = 3.4;
+  const local = (lx, lz) => [gx + lx * Math.cos(gry) + lz * Math.sin(gry), gz - lx * Math.sin(gry) + lz * Math.cos(gry)];
+  addBox(m.bay, [gx, gy + 0.06, gz], [GW + 10, 0.05, GD + 18], gry);
+  { const [rx, rz] = local(0, 0); addBox(m.garageRoof, [rx, gy + GH, rz], [GW + 1, 0.45, GD + 1], gry); }
+  { const [wx, wz] = local(0, -GD / 2); addBox(m.garage, [wx, gy + GH / 2, wz], [GW, GH, 0.4], gry); }
+  for (const sx of [-1, 1]) { const [wx, wz] = local(sx * GW / 2, 0); addBox(m.garage, [wx, gy + GH / 2, wz], [0.4, GH, GD], gry); }
+  for (const lx of [-GW / 6, GW / 6]) { const [qx, qz] = local(lx, GD / 2 - 0.3); addBox(m.pillar, [qx, gy + GH / 2, qz], [0.5, GH, 0.5], gry); }
+  const car = (lx, lz, ry, c) => {
+    const L = (dx, dz) => local(lx + dx * Math.cos(ry) + dz * Math.sin(ry), lz - dx * Math.sin(ry) + dz * Math.cos(ry)), R = gry + ry;
+    const [bx, bz] = L(0, 0); addBox(m["car" + c], [bx, gy + 0.72, bz], [1.9, 0.65, 4.3], R);
+    const [qx, qz] = L(0, -0.2); addBox(m.carglass, [qx, gy + 1.3, qz], [1.6, 0.55, 2.2], R);
+    for (const [dx, dz] of [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.35], [0.85, -1.35]]) { const [wx, wz] = L(dx, dz); addBox(m.tyre, [wx, gy + 0.37, wz], [0.3, 0.72, 0.72], R); }
+  };
+  for (let k = 0; k < 6; k++) { const lx = -GW / 2 + 2.5 + k * (GW - 5) / 5;
+    const [sx2, sz2] = local(lx + (GW - 5) / 10, 0); if (k < 5) addBox(m.line, [sx2, gy + 0.1, sz2], [0.15, 0.02, GD - 1], gry);
+    if (k !== 3) car(lx, -0.5, 0, k % 5); }
+  for (let k = 0; k < 3; k++) car(-GW / 2 + 5 + k * 9, GD / 2 + 7, Math.PI / 2, (k + 2) % 5);
+
+  // trees: a few inside the ring, a dense pine jungle outside the lake
+  const blocked = (x, z, pad) => {
+    if (Math.abs(x - cx) < px + 3 && Math.abs(z - cz) < pz + 3) return true;
+    if (Math.abs(Math.hypot(x - cx, z - cz) - RL) < RW / 2 + pad) return true;
+    if (onExit(x, z, pad + 1) || inLake(x, z, pad + 2)) return true;
+    if (Math.hypot(x - gx, z - gz) < GW / 2 + 12) return true;
+    return angles.some((a) => { const [bx, bz] = pt(a, Rb); return Math.hypot(x - bx, z - bz) < BW / 2 + 6; });
+  };
+  const leaves = [m.leaf1, m.leaf2];
+  let inside = 0, placed = 0;
+  for (let i = 0; i < 600 && inside < 60; i++) { const a = rnd() * Math.PI * 2, r = RL + 8 + rnd() * (L0 - RL - 12);
+    const x = cx + Math.sin(a) * r, z = cz - Math.cos(a) * r; if (blocked(x, z, 2)) continue;
+    const h = 6 + rnd() * 4; pine(leaves[i % 2], x, z, gy, h); addBox(m.trunk, [x, gy + h * 0.1, z], [0.45, h * 0.2, 0.45]); inside++; }
+  for (let i = 0; i < 16000 && placed < 2800; i++) { const a = rnd() * Math.PI * 2, r = L0 + LW + 7 + Math.pow(rnd(), 0.85) * 340;
+    const x = cx + Math.sin(a) * r, z = cz - Math.cos(a) * r; if (blocked(x, z, 2)) continue;
+    const h = 10 + rnd() * 9 + Math.min(6, (r - L0) / 45); pine(leaves[Math.floor(rnd() * 2)], x, z, gy, h); addBox(m.trunk, [x, gy + h * 0.1, z], [0.5, h * 0.2, 0.5]); placed++; }
+
+  const C = {
+    plaza: [[0.80,0.78,0.74,1], 0.8], paving: [[0.55,0.55,0.53,1], 0.8], road: [[0.18,0.19,0.20,1], 0.9], line: [[0.93,0.91,0.85,1], 0.7],
+    water: [[0.11,0.38,0.46,1], 0.04], shore: [[0.66,0.61,0.48,1], 0.95], lawn: [[0.34,0.52,0.27,1], 0.95],
+    garage: [[0.78,0.77,0.74,1], 0.8], garageRoof: [[0.30,0.33,0.34,1], 0.6], pillar: [[0.85,0.84,0.81,1], 0.8], bay: [[0.40,0.41,0.42,1], 0.9],
+    car0: [[0.95,0.95,0.93,1], 0.3], car1: [[0.13,0.25,0.27,1], 0.3], car2: [[0.08,0.09,0.10,1], 0.3], car3: [[0.62,0.64,0.66,1], 0.3], car4: [[0.55,0.16,0.14,1], 0.3],
+    carglass: [[0.10,0.14,0.16,1], 0.1], tyre: [[0.06,0.06,0.06,1], 0.9],
+    leaf1: [[0.13,0.27,0.13,1], 0.95], leaf2: [[0.18,0.33,0.16,1], 0.95], trunk: [[0.28,0.19,0.12,1], 0.95],
+  };
+  for (const [k, mb] of Object.entries(m)) upload(mb, C[k][0], C[k][1], ctx);
+  return [];
+}
+
+window.onyx = { addScene: (k, n) => k === "estate" ? addEstate() : k === "city" ? addCity() : (k === "park" || k === "tower5") ? addEstate() : addScene(k, n), load: async (u) => { const r = await load(u); makeGround(); return r; }, render, bbox: () => bbox };
+window.onyxReady = true;
+</script>
+</body>
+</html>

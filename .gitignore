@@ -1,0 +1,59 @@
+# Dependencies & builds
+node_modules/
+.next/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets — never commit (only *.example files)
+.env
+.env.*
+!.env.example
+
+# OS / editor / tools
+.DS_Store
+.vscode/
+__pycache__/
+*.log
+tools/e2e/*.png
+
+# Uploaded project files (local storage driver) — big, and client data
+backend/storage/
+tools/e2e/assets/
+
+# Big local-only files (copy of web/public/models; report screenshots)
+assets-3d/
+
+# client films (Onyx Renders) — not in git
+web/public/films/*
+!web/public/films/.gitkeep
+# our own hero film + stills (made from our 3D model by tools/film) — part of the website
+!web/public/films/hero.mp4
+!web/public/films/hero-poster.jpg
+!web/public/films/hero-mobile.jpg
+!web/public/films/walk.mp4
+!web/public/films/walk-seq/
+!web/public/films/walk-poster.jpg
+!web/public/films/sketch-to-render.mp4
+!web/public/films/sketch-to-render-sketch.jpg
+!web/public/films/stills/
+!web/public/films/before-after/
+
+# Magnolia Trace client files (plans are DSLD confidential, model from Onyx Renders) — not in git
+web/public/models/magnolia-*
+web/public/models/onyx-villa-*
+web/public/floor-plans/magnolia/
+web/public/renders/villa/
+web/public/projects/magnolia/
+tools/presentation/node_modules/
+tools/presentation/bundle.js
+*Presentation.html
+
+node_modules/
+.next/
+.env*
+!.env.example
+.DS_Store
+*.pem
+*.key

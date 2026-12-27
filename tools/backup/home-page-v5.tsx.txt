@@ -1,0 +1,121 @@
+import type { Metadata } from "next";
+import { brand, project } from "@/config/brand";
+import { getUnits } from "@/lib/server/units";
+import { Wordmark } from "@/components/ui/Logo";
+import { content, fill } from "@/components/company/content";
+import { CompanyNav } from "@/components/company/CompanyHero";
+import { TowerHero } from "@/components/company/TowerHero";
+import { StepInside } from "@/components/company/StepInside";
+import { Amenities } from "@/components/company/Amenities";
+import { PaymentPlan } from "@/components/company/PaymentPlan";
+import { LocationSection } from "@/components/company/LocationSection";
+import { Reveal } from "@/components/company/Reveal";
+import { StatsStrip } from "@/components/company/StatsStrip";
+import { Explorer } from "@/components/company/Explorer";
+import { ContactSection } from "@/components/company/ContactSection";
+
+/*
+ * Onyx Renders website (v5, Dec 2026) — 8 sections: photoreal Onyx Tower hero (day / evening) → 3 facts → "Step inside"
+ * (photoreal rooms + 360° walk-through) → amenities → explorer → payment plan → location → contact. Explorer of the
+ * sample project (filters, list, building view, detail panel with plan / brochure / book) → contact.
+ * All text: src/content/company.json. Features come next (step 2). Older versions: tools/backup/home-page-v1/v2.
+ * Only our demo project is shown — client projects stay private.
+ */
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: { absolute: `${content.brand} — interactive 3D for real estate` },
+  description: content.hero.subtitle.replace(/\s*\[.*?\]\s*/g, " ").trim(),
+  alternates: { canonical: "/" },
+};
+
+const STILLS = ["/films/stills/1.jpg", "/films/stills/2.jpg", "/films/stills/3.jpg"];
+
+export default async function Home() {
+  const units = await getUnits();
+  const vars = {
+    homes: units.length,
+    available: units.filter((u) => u.status === "available").length,
+    buildings: new Set(units.map((u) => u.building)).size,
+  };
+  const c = content;
+  return (
+    <div className="min-h-screen bg-[#060708] font-sans text-white antialiased" data-company-site>
+      <a
+        href="#explore"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black"
+      >
+        Skip to the homes
+      </a>
+      <CompanyNav items={c.nav} />
+      <main>
+        <TowerHero
+          kicker={c.hero.kicker}
+          headline={c.hero.headline}
+          subtitle={c.hero.subtitle}
+          cta={c.hero.cta}
+          secondaryCta={c.hero.secondaryCta}
+          day={c.hero.day}
+          dusk={c.hero.dusk}
+        />
+        <StatsStrip stats={c.stats.map((s) => ({ ...s, value: fill(s.value, vars) }))} />
+        <StepInside kicker={c.inside.kicker} title={c.inside.title} text={c.inside.text} note={c.inside.note} rooms={c.inside.rooms} />
+        <Amenities
+          kicker={c.amenities.kicker}
+          title={c.amenities.title}
+          text={c.amenities.text}
+          items={c.amenities.items}
+          features={c.amenities.features}
+        />
+        <Reveal>
+          <Explorer
+            units={units}
+            showPrices={project.showPrices}
+            projectSlug={c.explorer.projectSlug}
+            projectName={project.name}
+            noun={c.explorer.itemNoun}
+            stills={STILLS}
+            whatsapp={c.contact.whatsapp}
+            whatsappText={c.contact.whatsappText}
+          />
+        </Reveal>
+        <PaymentPlan
+          kicker={c.plan.kicker}
+          title={c.plan.title}
+          text={c.plan.text}
+          note={c.plan.note}
+          currency={c.plan.currency}
+          homes={c.plan.homes}
+          possessionPct={c.plan.possessionPct}
+        />
+        <LocationSection
+          kicker={c.location.kicker}
+          title={c.location.title}
+          text={c.location.text}
+          address={c.location.address}
+          mapQuery={c.location.mapQuery}
+          places={c.location.places}
+        />
+        <Reveal>
+          <ContactSection
+            title={c.contact.title}
+            text={c.contact.text}
+            whatsapp={c.contact.whatsapp}
+            whatsappText={c.contact.whatsappText}
+            email={c.contact.email || brand.supportEmail}
+            city={c.contact.city}
+            mapQuery={c.contact.mapQuery}
+          />
+        </Reveal>
+      </main>
+      <footer className="border-t border-white/10 px-5 py-10 sm:px-10">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 text-[12px] text-white/45">
+          <Wordmark />
+          <span>
+            © {new Date().getFullYear()} {c.brand} · pictures are rendered from our 3D models
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}

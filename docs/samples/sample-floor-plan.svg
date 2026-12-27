@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sample floor plan following docs/cad-svg-standard.md. 1 SVG unit = 1 cm. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1200" data-building="A" data-floor="3" data-scale="1 unit = 1 cm">
+  <g id="WALLS" fill="none" stroke="#9aa7b8" stroke-width="12">
+    <rect x="0" y="0" width="2400" height="1200"/>
+  </g>
+  <g id="CORE">
+    <rect x="1080" y="400" width="240" height="400"/>
+  </g>
+  <g id="UNITS">
+    <path id="A-3-01" d="M20 20H1060V580H20Z"/>
+    <path id="A-3-02" d="M1340 20H2380V580H1340Z"/>
+    <path id="A-3-03" d="M20 620H1060V1180H20Z"/>
+    <path id="A-3-04" d="M1340 620H2380V1180H1340Z"/>
+  </g>
+  <g id="LABELS" font-family="Inter, sans-serif" font-size="60" fill="#9aa7b8" text-anchor="middle">
+    <text x="540" y="300">A-3-01</text><text x="1860" y="300">A-3-02</text>
+    <text x="540" y="900">A-3-03</text><text x="1860" y="900">A-3-04</text>
+  </g>
+</svg>

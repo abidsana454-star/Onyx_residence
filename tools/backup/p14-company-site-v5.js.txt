@@ -1,0 +1,111 @@
+// Onyx Renders website v4: photoreal tower hero (day / evening), stats, Step inside (rooms + 360° walk-through), explorer (filters, list, building view, detail panel, brochure, book now),
+// contact (prefill, visit mode), analytics events, phone layout (filters bottom sheet, still picture instead of film).
+// Needs website (3000) + backend (4000). SHOTS=<folder> saves screenshots.
+const { chromium } = require('playwright');
+const path = require('path');
+const BASE = process.env.BASE || 'http://localhost:3000';
+const API = process.env.API || 'http://localhost:4000';
+const SHOTS = process.env.SHOTS || '';
+(async () => {
+  let fails = 0;
+  const check = (n, ok, i) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${i ?? ''}`); if (!ok) fails++; };
+  const shot = (pg, n) => SHOTS && pg.screenshot({ path: path.join(SHOTS, `p14-${n}.jpg`), quality: 75 });
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('onyx.debug', '1'); } catch {} });
+  const p = await ctx.newPage();
+  const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(`${BASE}/?debug=1`, { waitUntil: 'networkidle', timeout: 180000 });
+  await p.waitForTimeout(2500);
+  check('hero headline', (await p.textContent('h1')).includes('See it real'));
+  check('hero render loaded', await p.evaluate(() => { const i = document.querySelector('[data-tower-hero] img'); return !!i && i.complete && i.naturalWidth >= 1600; }));
+  check('nav: 7 sections', (await p.locator('header nav[aria-label=Sections] a').allTextContents()).join('|') === 'Home|Inside|Amenities|Homes|Payment|Location|Contact');
+  check('8 sections on the page', await p.evaluate(() => ['home','stats','inside','amenities','explore','plans','location','contact'].every((id) => document.getElementById(id))));
+  await shot(p, 'hero');
+  await p.click('[data-hero-light=evening]'); await p.waitForTimeout(2600);
+  check('evening switch lights the tower', (await p.getAttribute('[data-hero-dusk]', 'data-hero-dusk')) === 'on');
+  await shot(p, 'hero-evening');
+  await p.evaluate(() => document.getElementById('inside').scrollIntoView()); await p.waitForTimeout(1200);
+  check('3 rooms', await p.locator('[data-inside-tab]').count() === 3);
+  await p.click('[data-inside-tab=kitchen]'); await p.waitForTimeout(1400);
+  check('room tab switches', (await p.getAttribute('[data-inside-tab=kitchen]', 'aria-selected')) === 'true');
+  await shot(p, 'inside');
+  await p.click('[data-inside-360]');
+  await p.waitForSelector('[data-inside-stage] canvas', { timeout: 30000 });
+  await p.waitForTimeout(2500);
+  check('360° viewer opens', await p.locator('[data-inside-stage] canvas').count() === 1);
+  await shot(p, 'inside-360');
+  await p.evaluate(() => document.getElementById('stats').scrollIntoView()); await p.waitForTimeout(1500);
+  check('3 stats', await p.locator('#stats p.text-\\[34px\\]').count() === 3);
+  await p.evaluate(() => document.getElementById('explore').scrollIntoView()); await p.waitForTimeout(1200);
+  const n0 = parseInt(await p.textContent('[data-explorer-count]'));
+  await p.click('#explore button[aria-pressed]:has-text("3")');
+  await p.waitForTimeout(400);
+  const n1 = parseInt(await p.textContent('[data-explorer-count]'));
+  check('rooms filter narrows the list', n1 > 0 && n1 < n0, `${n0} → ${n1}`);
+  await p.locator('[data-explorer-list] button').nth(2).click();
+  await p.waitForTimeout(600);
+  const code = (await p.locator('[data-explorer-list] [aria-selected="true"] button span span').first().textContent()).trim();
+  check('chosen home glows on the building', (await p.locator('#explore svg[aria-label*="' + code + '"]').count()) > 0, code);
+  await shot(p, 'explorer');
+  await p.click('[data-explorer-open]');
+  await p.waitForSelector('[data-detail-panel]');
+  check('detail panel shows the home', (await p.textContent('[data-detail-panel] h3')).includes(code));
+  for (const t of ['building', 'exterior', 'plan']) { await p.click(`[data-detail-panel] [role=tab]:has-text("${t}")`); await p.waitForTimeout(300); }
+  await shot(p, 'detail');
+  const href = await p.getAttribute('[data-detail-panel] a:has-text("brochure")', 'href');
+  const pdf = await fetch(href);
+  check('brochure PDF', pdf.status === 200 && (await pdf.arrayBuffer()).byteLength > 1000, href);
+  await p.click('[data-detail-panel] button:has-text("Book now")');
+  await p.waitForTimeout(1500);
+  const msg = await p.inputValue('[data-company-contact] textarea');
+  check('Book now prefills the contact form', msg.includes(code) && msg.includes('visit'), msg);
+  check('visit mode with day + time', await p.locator('[data-company-contact] input[type=date]').count() === 1);
+  await shot(p, 'contact');
+  check('map', await p.locator('#contact iframe').count() === 1);
+  // amenities
+  await p.evaluate(() => document.getElementById('amenities').scrollIntoView()); await p.waitForTimeout(1200);
+  await p.evaluate(() => document.querySelectorAll('[data-amenity-img]')[2].scrollIntoView({ block: 'center' })); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.getElementById('amenities').scrollIntoView()); await p.waitForTimeout(800);
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-amenity-img]')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {});
+  const am = await p.evaluate(() => [...document.querySelectorAll('[data-amenity-img]')].map((i) => `${i.naturalWidth}:${!!i.closest('.is-in')}`));
+  check('amenities: 3 renders uncover', am.length === 3 && am.every((x) => x === '1600:true'), am.join(' '));
+  check('amenities: 8 features', await p.locator('[data-amenity-feature]').count() === 8);
+  await shot(p, 'amenities');
+  // payment plan
+  await p.evaluate(() => document.getElementById('plans').scrollIntoView()); await p.waitForTimeout(1500);
+  const before = await p.textContent('[data-plan-out=Monthly]');
+  await p.fill('[data-plan-down]', '40'); await p.click('[data-plan-years="5"]'); await p.waitForTimeout(1000);
+  const after = await p.textContent('[data-plan-out=Monthly]');
+  check('payment plan: monthly changes', before !== after, `${before} → ${after}`);
+  await shot(p, 'plans');
+  await p.click('[data-plan-send]'); await p.waitForTimeout(900);
+  check('payment plan: Send me this plan fills the form', (await p.inputValue('[data-company-contact] textarea')).includes('payment plan'));
+  // location
+  await p.evaluate(() => document.getElementById('location').scrollIntoView()); await p.waitForTimeout(2600);
+  check('location: 7 places on the map', await p.locator('[data-location-dot]').count() === 7);
+  await p.hover('[data-location-place] >> nth=1'); await p.waitForTimeout(400);
+  check('location: hover shows the route label', (await p.locator('[data-location-map] svg text').allTextContents()).some((t) => t.includes('min') && t.includes('hospital')));
+  await shot(p, 'location');
+  const ev = await p.evaluate(() => (window.__onyxEvents || []).map((e) => e.event));
+  for (const e of ['filter_used', 'item_opened', 'cta_clicked']) check(`analytics: ${e}`, ev.includes(e), ev.join(','));
+  // phone
+  const m = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await m.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await m.waitForTimeout(1500);
+  check('phone: hero render', await m.locator('[data-tower-hero] img').count() === 2);
+  await m.evaluate(() => document.getElementById('explore').scrollIntoView()); await m.waitForTimeout(800);
+  await m.click('#explore button:has-text("Filters")');
+  check('phone: filters bottom sheet', await m.locator('[role=dialog][aria-label=Filters]').isVisible());
+  await shot(m, 'phone-sheet');
+  await m.keyboard.press('Escape'); await m.waitForTimeout(300);
+  if (await m.locator('[role=dialog][aria-label=Filters]').isVisible()) { await m.mouse.click(195, 60); await m.waitForTimeout(500); }
+  await m.evaluate(() => window.scrollTo(0, 0)); await m.waitForTimeout(500);
+  await m.click('[data-nav-menu]'); await m.waitForTimeout(800);
+  check('phone: menu opens with 7 links', await m.locator('nav[aria-label="Sections (menu)"] a').count() === 7 && await m.locator('nav[aria-label="Sections (menu)"] a >> nth=6').isVisible());
+  await shot(m, 'phone-menu');
+  check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+  await b.close();
+  console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

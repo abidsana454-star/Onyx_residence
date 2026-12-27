@@ -1,0 +1,13 @@
+{
+  "name": "villa-surroundings",
+  "private": true,
+  "type": "module",
+  "description": "Adds a real-world setting (street, lawn, trees, neighbours) and camera angles to the Onyx Villa GLB",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.34.5"
+  }
+}

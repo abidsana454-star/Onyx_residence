@@ -1,0 +1,44 @@
+{
+  "name": "onyx-renders-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Onyx Renders — interactive 3D real-estate sales platform (Next.js)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\""
+  },
+  "dependencies": {
+    "@fontsource-variable/jost": "^5.3.1",
+    "@react-pdf/renderer": "^4.9.0",
+    "clsx": "2.1.1",
+    "lucide-react": "^1.52.0",
+    "next": "^15.5.0",
+    "posthog-js": "^1.445.3",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "3.4.0",
+    "three": "^0.170.0",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.2.0",
+    "@tailwindcss/postcss": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.170.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.5.0",
+    "prettier": "^3.3.0",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

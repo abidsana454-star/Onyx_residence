@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const S = process.argv[2] || '.';
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  await p.route(/fonts\.googleapis|fonts\.gstatic/, r => r.abort());
+  p.on('pageerror', e => console.log('PAGEERR', e.message));
+  await p.goto((process.env.BASE || 'http://localhost:3000') + '/floor-plans', { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(7000);
+  await p.selectOption('select[aria-label="Rooms"]', '3');
+  await p.selectOption('select[aria-label="Minimum area"]', { index: 2 });
+  await p.click('button:has-text("More filters")');
+  await p.click('#unit-filter-drawer button:has-text("A")');
+  await p.click('#unit-filter-drawer button:has-text("Price ↓")');
+  await p.waitForTimeout(800);
+  console.log('URL:', p.url());
+  console.log('count:', await p.locator('h2 + div span').first().textContent());
+  await p.screenshot({ path: `${S}/d80-filters.png`, clip: { x: 0, y: 64, width: 420, height: 836 }, timeout: 60000 });
+  await b.close();
+})();

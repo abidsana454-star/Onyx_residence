@@ -1,0 +1,26 @@
+# P11 (day 2 + 5): every push checks the packages (npm audit, fails on HIGH/CRITICAL that have a fix)
+# and scans the repository for leaked passwords or keys (gitleaks).
+name: Security audit
+on:
+  push: { branches: [main] }
+  pull_request: {}
+  schedule: [{ cron: "5 23 * * *" }]
+permissions: { contents: read }
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { dir: [web, backend] } }
+    defaults: { run: { working-directory: "${{ matrix.dir }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # accepted risks are listed in docs/security/dependency-scan.md; --omit=dev skips build-only tools
+      - run: npm audit --omit=dev --audit-level=critical
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }

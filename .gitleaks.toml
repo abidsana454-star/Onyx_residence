@@ -1,0 +1,13 @@
+# P11: gitleaks settings — default rules, plus the places that only hold made-up test values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "test fixtures and docs use fake keys on purpose"
+paths = [
+  '''\.test\.ts$''',
+  '''^tools/e2e/''',
+  '''^docs/''',
+  '''\.env\.example$''',
+  '''package-lock\.json$''',
+]

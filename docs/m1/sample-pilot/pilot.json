@@ -1,0 +1,16 @@
+{
+  "slug": "sample-heights",
+  "project": {
+    "name": "Sample Heights",
+    "city": "Islamabad",
+    "description": "Practice pilot folder — replace with the real client project.",
+    "showPrices": false
+  },
+  "brand": {
+    "clientName": "Sample Developers",
+    "accent": "#B88640",
+    "languages": ["en"]
+  },
+  "tower": { "code": "T", "name": "Sample Tower" },
+  "render": { "bg": "onyx", "horizon": 0.6, "floors": 0 }
+}

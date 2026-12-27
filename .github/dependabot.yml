@@ -1,0 +1,25 @@
+# P11 (day 2): Dependabot opens a pull request when a package we use gets a security fix or a new version.
+# Grouped so the team gets a few tidy PRs a week instead of dozens. Major versions are left for a human decision.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Karachi }
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: npm
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Asia/Karachi }
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
