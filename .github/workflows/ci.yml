@@ -70,7 +70,7 @@ jobs:
           SHOTS="$RUNNER_TEMP/shots" node p14-company-site.js
       - name: Logs and screenshots (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-debug
           path: |
